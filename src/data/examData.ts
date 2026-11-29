@@ -1009,12 +1009,12 @@ export const GRADE_9_EXAM: GradeExamSet = {
     },
     {
       id: 2,
-      question: 'Bộ phận nào của công tắc điện dùng để đóng, cắt mạch điện?',
+      question: 'Công tắc điện có cấu tạo gồm những bộ phận nào?',
       options: [
-        { key: 'A', text: 'Vỏ cách điện.' },
-        { key: 'B', text: 'Cực nối điện.' },
-        { key: 'C', text: 'Bộ phận tiếp điện.' },
-        { key: 'D', text: 'Đế công tắc.' },
+        { key: 'A', text: 'Nút bật tắt, dây điện.' },
+        { key: 'B', text: 'Cực nối điện, nút bấm.' },
+        { key: 'C', text: 'Nút bật tắt, vỏ, các cực nối điện.' },
+        { key: 'D', text: 'Đế công tắc, vỏ nhựa.' },
       ],
       correctAnswer: 'C',
     },
@@ -1031,12 +1031,12 @@ export const GRADE_9_EXAM: GradeExamSet = {
     },
     {
       id: 4,
-      question: 'Bộ phận nào của cầu dao có nhiệm vụ dẫn điện và đóng cắt mạch điện?',
+      question: 'Bộ phận nào của cầu dao dùng để đóng, cắt mạch điện?',
       options: [
         { key: 'A', text: 'Vỏ cầu dao.' },
         { key: 'B', text: 'Tay nắm.' },
         { key: 'C', text: 'Đế cách điện.' },
-        { key: 'D', text: 'Bộ phận tiếp điện.' },
+        { key: 'D', text: 'Cần đóng cắt.' },
       ],
       correctAnswer: 'D',
     },
