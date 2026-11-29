@@ -3,399 +3,128 @@ import { GradeCurriculum } from '../types/curriculum';
 export const grade9Data: GradeCurriculum = {
   grade: 9,
   title: 'Công Nghệ 9',
-  subTitle: 'Bộ Sách Kết Nối Tri Thức Với Cuộc Sống',
+  subTitle: 'Trải Nghiệm Nghề Nghiệp · Mô Đun Lắp Đặt Mạng Điện Trong Nhà',
   colorScheme: {
-    primary: 'purple-400',
-    border: 'border-purple-500/40',
-    glow: 'shadow-[0_0_25px_rgba(168,85,247,0.25)]',
-    badgeBg: 'bg-purple-950/60 text-purple-300 border-purple-800',
-    accent: '#a855f7',
+    primary: 'amber-400',
+    border: 'border-amber-500/40',
+    glow: 'shadow-[0_0_25px_rgba(245,158,11,0.25)]',
+    badgeBg: 'bg-amber-950/60 text-amber-300 border-amber-800',
+    accent: '#f59e0b',
   },
   chapters: [
     {
-      id: 'cn9-c1',
+      id: 'cn9-mod-dien',
       grade: 9,
-      title: 'Chủ Đề I: Định Hướng Nghề Nghiệp',
-      code: 'CN9_MODULE_CAREER_GUIDANCE',
-      description: 'Định hình tương lai: Hệ sinh thái nghề nghiệp kỹ thuật - công nghệ, hệ thống giáo dục quốc dân, thị trường lao động và ma trận lựa chọn nghề.',
+      title: 'Mô Đun: Lắp Đặt Mạng Điện Trong Nhà',
+      code: 'CN9_MOD_HOME_ELECTRICS',
+      description: 'Chương trình trải nghiệm nghề nghiệp Công nghệ 9: Kỹ thuật lắp đặt mạng điện trong gia đình, khí cụ đóng cắt bảo vệ, phụ kiện lấy điện và an toàn điện dân dụng.',
       lessons: [
         {
           id: 'cn9-b1',
           grade: 9,
-          chapterId: 'cn9-c1',
-          chapterTitle: 'Chủ Đề I: Định Hướng Nghề Nghiệp',
+          chapterId: 'cn9-mod-dien',
+          chapterTitle: 'Mô Đun: Lắp Đặt Mạng Điện Trong Nhà',
           lessonNumber: 1,
-          title: 'Bài 1. Nghề nghiệp trong lĩnh vực kĩ thuật và công nghệ',
-          moduleCode: 'CAREER_TECH_01',
-          description: 'Tổng quan các nhóm nghề STEM: Kỹ sư cơ khí, kỹ sư điện - điện tử, kỹ sư phần mềm công nghệ thông tin, công nghệ sinh học.',
+          title: 'Bài 1. Thiết bị đóng cắt và lấy điện trong gia đình',
+          moduleCode: 'ELEC_SWITCH_OUTLET_B1',
+          description: 'Nghiên cứu chi tiết chức năng, cấu tạo và thông số kĩ thuật của các thiết bị đóng cắt (công tắc điện, cầu dao, aptomat) và thiết bị lấy điện (ổ cắm điện, phích cắm điện) trong gia đình.',
           summary: [
-            'Lĩnh vực kỹ thuật và công nghệ là động lực tăng trưởng kinh tế then chốt trong kỷ nguyên số 4.0.',
-            'Các nhóm nghề chính: Cơ khí - chế tạo máy; Điện - điện tử - viễn thông; Công nghệ thông tin - phần mềm - AI; Xây dựng - kiến trúc; Công nghệ sinh học & thực phẩm.',
-            'Đặc điểm môi trường làm việc: Tiếp xúc máy móc, phần mềm mô phỏng, phòng thí nghiệm hiện đại, yêu cầu làm việc nhóm và tư duy giải quyết vấn đề.',
+            'I. THIẾT BỊ ĐÓNG CẮT:\n1. Công tắc điện:\n• a) Chức năng: Đóng, cắt mạch điện chiếu sáng hoặc các đồ dùng điện công suất nhỏ (quạt, đèn...); thường mắc trên dây pha, nối tiếp với tải và sau thiết bị bảo vệ.\n• b) Cấu tạo: Vỏ cách điện (nhựa nhiệt rắn, sứ), các cực dẫn điện (cực động và cực tĩnh bằng đồng đàn hồi) và bộ phận tác động (núm bật, phím bấm).\n• c) Thông số kĩ thuật: Điện áp định mức Uđm (220V, 250V), cường độ dòng điện định mức Iđm (5A, 6A, 10A, 16A).\n\n2. Cầu dao:\n• a) Chức năng: Đóng, cắt đồng thời cả nguồn điện (dây pha và dây trung tính) vào mạng điện hoặc từng nhánh phụ tải có công suất vừa và lớn; ngắt nguồn an toàn khi sửa chữa.\n• b) Cấu tạo: Vỏ đế cách điện bằng sứ hoặc nhựa chịu nhiệt Bakelite, các cực dẫn điện gồm lưỡi dao (cực động) và ngàm kẹp (cực tĩnh) bằng đồng, tay nắm thao tác cách điện.\n• c) Thông số kĩ thuật: Uđm (220V, 250V, 500V), Iđm (15A, 20A, 30A, 60A, 100A), số cực (2 cực cho 1 pha, 3 cực cho 3 pha).\n\n3. Aptomat (Cầu dao tự động):\n• a) Chức năng: Thiết bị đóng cắt tự động kết hợp chức năng của cầu dao và cầu chì; tự động ngắt mạch khi quá tải hoặc ngắn mạch; loại chống giật (ELCB/RCBO) còn ngắt khi có dòng rò.\n• b) Cấu tạo: Vỏ nhựa đúc khối chịu nhiệt chống cháy, hệ thống tiếp điểm kèm buồng dập hồ quang, cơ cấu truyền động với cần gạt tay kết hợp rơ le nhiệt (ngắt quá tải) và rơ le điện từ (ngắt ngắn mạch tức thời).\n• c) Thông số kĩ thuật: Uđm (220V/240V 1 pha, 380V/415V 3 pha), Iđm (6A, 10A, 16A, 20A, 25A, 32A, 40A, 50A, 63A), dòng cắt ngắn mạch Icu (4.5kA, 6kA), dòng rò định mức IΔn (30mA).',
+            'II. THIẾT BỊ LẤY ĐIỆN:\n1. Ổ cắm điện:\n• a) Chức năng: Dùng để lấy điện từ mạng điện gia đình cung cấp cho các đồ dùng điện di động (nồi cơm, quạt, tivi, máy tính, tủ lạnh...); lắp cố định trên bảng điện hoặc âm tường.\n• b) Cấu tạo: Vỏ nhựa cách điện chống cháy (có màng che an toàn trẻ em), chấu tiếp điện bằng hợp kim đồng đàn hồi giữ chặt chân phích, cực tiếp địa PE (đối với ổ 3 chấu).\n• c) Thông số kĩ thuật: Uđm (220V - 250V), Iđm (10A, 16A), công suất chịu tải tối đa (2200W, 3500W).\n\n2. Phích cắm điện:\n• a) Chức năng: Gắn vào đầu dây dẫn của đồ dùng điện di động, cắm vào ổ cắm để lấy điện từ nguồn cấp cho đồ dùng hoạt động cơ động, linh hoạt.\n• b) Cấu tạo: Thân vỏ cách điện bằng nhựa/cao su chịu va đập bảo vệ mối nối dây, chốt cắm (chân cắm tròn hoặc dẹt bằng đồng/đồng mạ niken), kẹp giữ dây cáp.\n• c) Thông số kĩ thuật: Uđm (220V - 250V), Iđm (2.5A, 6A, 10A, 16A), kiểu chân cắm (chân tròn Ø4mm/Ø4.8mm, chân dẹt, 2 chấu hoặc 3 chấu).',
           ],
           keyPoints: [
-            'Nghề kỹ thuật luôn đòi hỏi kiến thức Toán - Lý - Tin học vững vàng kết hợp kỹ năng thực hành.',
-            'Sự bùng nổ của trí tuệ nhân tạo (AI) và tự động hóa mở ra hàng loạt vị trí việc làm mới.',
+            'Thiết bị đóng cắt gồm: Công tắc điện (đóng cắt tải nhỏ, mắc trên dây pha), Cầu dao (đóng cắt đồng thời pha và trung tính), Aptomat (tự động ngắt khi quá tải và ngắn mạch).',
+            'Thiết bị lấy điện gồm: Ổ cắm điện (cố định trên tường/bảng điện) và Phích cắm điện (nối di động vào đồ dùng điện).',
+            'Mọi thiết bị điện đều có 2 thông số cơ bản cốt lõi: Điện áp định mức (Uđm tính bằng Vôn - V) và Dòng điện định mức (Iđm tính bằng Ampe - A). Tuyệt đối không sử dụng quá thông số định mức để phòng chống cháy nổ.',
+            'Aptomat chống giật (ELCB/RCBO) bảo vệ an toàn tính mạng con người khi dòng rò vượt quá 30mA.',
           ],
           specs: [
-            { label: 'Các trụ cột nghề nghiệp', value: 'Cơ điện tử, Trí tuệ nhân tạo, Tự động hóa, Vi mạch bán dẫn' },
-            { label: 'Phẩm chất cốt lõi', value: 'Tư duy logic, tính chính xác, tính sáng tạo, học tập suốt đời' },
+            { label: 'Nhóm thiết bị đóng cắt', value: 'Công tắc điện, Cầu dao, Aptomat (Cầu dao tự động)' },
+            { label: 'Nhóm thiết bị lấy điện', value: 'Ổ cắm điện (cố định), Phích cắm điện (di động)' },
+            { label: 'Điện áp định mức lưới điện gia đình', value: '220V AC (xoay chiều tần số 50Hz)' },
+            { label: 'Dòng điện định mức công tắc / ổ cắm', value: '5A - 16A (công tắc), 10A - 16A (ổ cắm điện)' },
+            { label: 'Dòng điện định mức cầu dao / Aptomat', value: '10A, 16A, 20A, 32A, 40A, 63A' },
+            { label: 'Ngưỡng dòng rò an toàn (ELCB)', value: '30mA (tự động ngắt trong 0.03 giây)' },
           ],
-          quiz: [
-            {
-              question: 'Nghề nghiệp nào sau đây phụ trách trực tiếp việc nghiên cứu thuật toán, viết code điều khiển cánh tay robot công nghiệp?',
-              options: [
-                'Kỹ sư Robot & Tự động hóa / Kỹ sư Phần mềm nhúng',
-                'Kỹ sư lâm nghiệp trồng rừng',
-                'Bác sĩ thú y tiêm phòng cho gia súc',
-                'Thợ cắt tóc nghệ thuật',
-              ],
-              answerIndex: 0,
-              explanation: 'Kỹ sư Robot và Tự động hóa kết hợp cơ khí, điện tử và khoa học máy tính để điều khiển cánh tay cơ khí thông minh.',
-            },
-          ],
-        },
-        {
-          id: 'cn9-b2',
-          grade: 9,
-          chapterId: 'cn9-c1',
-          chapterTitle: 'Chủ Đề I: Định Hướng Nghề Nghiệp',
-          lessonNumber: 2,
-          title: 'Bài 2. Cơ cấu hệ thống giáo dục quốc dân',
-          moduleCode: 'EDU_SYSTEM_02',
-          description: 'Khung cơ cấu hệ thống giáo dục Việt Nam: Các luồng phân luồng sau THCS (THPT, Trung cấp nghề, Cao đẳng, Đại học).',
-          summary: [
-            'Khung cơ cấu giáo dục quốc dân phân định rõ ràng các bậc học: Giáo dục mầm non, Giáo dục phổ thông (Tiểu học, THCS, THPT), Giáo dục nghề nghiệp (Sơ cấp, Trung cấp, Cao đẳng) và Giáo dục đại học (Cử nhân, Thạc sĩ, Tiến sĩ).',
-            'Phân luồng sau THCS: Học sinh tốt nghiệp lớp 9 có thể học tiếp lên THPT hoặc lựa chọn học Trung cấp nghề (kết hợp vừa học văn hóa vừa học nghề) để sớm gia nhập thị trường lao động.',
-          ],
-          keyPoints: [
-            'Học nghề sớm giúp trang bị tay nghề thực tế vững chắc, tiết kiệm thời gian và chi phí cho gia đình.',
-            'Hệ thống giáo dục mở cho phép liên thông linh hoạt từ Trung cấp lên Cao đẳng và Đại học.',
-          ],
-          specs: [
-            { label: 'Bậc sau THCS', value: 'Lớp 10 THPT hoặc Trường Trung cấp nghề (hệ 9+)' },
-            { label: 'Cơ hội liên thông', value: 'Trung cấp -> Cao đẳng -> Đại học' },
-          ],
-          quiz: [
-            {
-              question: 'Sau khi tốt nghiệp lớp 9 (THCS), học sinh có những hướng đi cơ bản nào trong hệ thống giáo dục quốc dân?',
-              options: [
-                'Thi vào lớp 10 THPT hoặc đăng ký học trường Trung cấp nghề (vừa học văn hóa vừa học nghề)',
-                'Bắt buộc phải đi làm ngay không được học tiếp',
-                'Chỉ có con đường duy nhất là vào đại học ngay',
-                'Không được phép học nghề cho đến năm 30 tuổi',
-              ],
-              answerIndex: 0,
-              explanation: 'Sau THCS là giai đoạn phân luồng quan trọng, học sinh có quyền chọn học THPT hoặc trường đào tạo nghề phù hợp năng lực.',
-            },
-          ],
-        },
-        {
-          id: 'cn9-b3',
-          grade: 9,
-          chapterId: 'cn9-c1',
-          chapterTitle: 'Chủ Đề I: Định Hướng Nghề Nghiệp',
-          lessonNumber: 3,
-          title: 'Bài 3. Thị trường lao động kĩ thuật, công nghệ tại Việt Nam',
-          moduleCode: 'LABOR_MARKET_03',
-          description: 'Khái niệm, các yếu tố ảnh hưởng, vai trò định hướng nghề nghiệp, thực trạng và 4 bước tìm kiếm thông tin thị trường lao động kỹ thuật, công nghệ tại Việt Nam.',
-          summary: [
-            'I. Khái niệm về thị trường lao động:\n• Thị trường lao động là nơi trao đổi hàng hóa sức lao động giữa người sử dụng lao động và người lao động trên cơ sở thỏa thuận về tiền lương và điều kiện làm việc.\n• Hàng hóa sức lao động là toàn bộ thể lực và trí lực của con người vận dụng vào quá trình lao động.\n• Ví dụ: Một kĩ sư thỏa thuận làm việc cho công ty phần mềm với mức lương 20 triệu / tháng. Hàng hóa ở đây là chất xám, sức lực và thời gian của kĩ sư đó.',
-            'II. Các yếu tố ảnh hưởng đến thị trường lao động:\n• Sự phát triển của khoa học, công nghệ: Làm thay đổi cơ cấu, giảm cầu lao động thủ công và đòi hỏi người lao động phải có trình độ chuyên môn, kĩ năng cao hơn.\n• Sự chuyển dịch cơ cấu: Sự chuyển đổi giữa các ngành kinh tế làm thay đổi nhu cầu và cơ cấu nguồn lao động tương ứng.\n• Nhu cầu lao động: Sự phát triển kinh tế làm số lượng và nhu cầu tuyển dụng ở các ngành nghề khác nhau thay đổi theo từng thời kì.\n• Nguồn cung lao động: Số lượng, chất lượng và cơ cấu người lao động thay đổi làm biến động thị trường.\n• Ví dụ: Việc áp dụng robot lắp ráp trong nhà máy làm giảm lượng công nhân tay chân, nhưng lại tăng nhu cầu tuyển dụng kĩ sư lập trình robot.',
-            'III. Vai trò của thị trường lao động trong việc định hướng nghề nghiệp thuộc lĩnh vực kĩ thuật, công nghệ:\n• Đối với cá nhân: Cung cấp thông tin về nhu cầu tuyển dụng, ngành nghề tiềm năng, mức lương và kĩ năng yêu cầu. Từ đó giúp người học chọn nghề phù hợp sở thích, năng lực và lập kế hoạch học tập đúng đắn.\n• Đối với xã hội: Giúp cơ sở đào tạo điều chỉnh chương trình cho phù hợp; giúp doanh nghiệp tuyển được người tài; điều tiết cung - cầu lao động để phát triển kinh tế.',
-            'IV. Những vấn đề cơ bản của thị trường lao động tại Việt Nam hiện nay:\n• Chất lượng lao động thấp, phân bổ không đều: Lao động tăng nhưng tập trung nhiều ở nông thôn. Trình độ chuyên môn kĩ thuật chậm cải thiện, khan hiếm lao động trình độ cao.\n• Cung lớn hơn cầu: Tình trạng mất cân đối cung - cầu. Cung lớn nhưng chất lượng thấp nên không đáp ứng được yêu cầu của cầu lao động.\n• Xu hướng tuyển người được đào tạo, có kinh nghiệm: Các ngành công nghệ kĩ thuật đòi hỏi trình độ cao, thành thạo ngoại ngữ, CNTT và kĩ năng tự học để thích ứng sự thay đổi liên tục.',
-            'V. Tìm kiếm thông tin về thị trường lao động trong lĩnh vực kĩ thuật và công nghệ (Quy trình 4 bước):\n• Bước 1: Xác định mục tiêu: đặt câu hỏi cụ thể.\n• Bước 2: Xác định nguồn thông tin.\n• Bước 3: Xác định công cụ.\n• Bước 4: Tiến hành tìm kiếm.',
-          ],
-          keyPoints: [
-            'Hàng hóa sức lao động là toàn bộ thể lực và trí lực của con người vận dụng vào quá trình lao động; thỏa thuận dựa trên tiền lương và điều kiện làm việc.',
-            'Khoa học công nghệ và robot hóa làm giảm cầu lao động thủ công, tăng mạnh nhu cầu kỹ sư có chuyên môn và kỹ năng công nghệ cao.',
-            'Thông tin thị trường lao động giúp học sinh định hướng nghề nghiệp đúng đắn: phù hợp năng lực, sở thích và nhu cầu xã hội.',
-            'Quy trình 4 bước tìm kiếm thông tin: 1. Xác định mục tiêu -> 2. Xác định nguồn tin -> 3. Xác định công cụ -> 4. Tiến hành tìm kiếm.',
-          ],
-          specs: [
-            { label: 'Bản chất hàng hóa sức lao động', value: 'Thể lực + Trí lực con người' },
-            { label: 'Cơ chế vận hành', value: 'Thỏa thuận tiền lương & điều kiện làm việc' },
-            { label: 'Thực trạng lao động VN', value: 'Cung lớn hơn cầu; thiếu hụt lao động tay nghề kỹ thuật cao' },
-            { label: 'Quy trình tìm kiếm thông tin', value: '4 bước: Mục tiêu -> Nguồn tin -> Công cụ -> Tìm kiếm' },
-          ],
-          quiz: [
-            {
-              question: 'Thị trường lao động được định nghĩa như thế nào trong chương trình Công nghệ 9?',
-              options: [
-                'Là nơi trao đổi hàng hóa sức lao động giữa người sử dụng lao động và người lao động trên cơ sở thỏa thuận về tiền lương và điều kiện làm việc',
-                'Là nơi mua bán máy móc thiết bị và phần mềm công nghệ thông tin',
-                'Là trung tâm dạy nghề miễn phí của nhà nước dành cho học sinh THCS',
-                'Là sàn giao dịch chứng khoán của các doanh nghiệp kỹ thuật công nghệ',
-              ],
-              answerIndex: 0,
-              explanation: 'Thị trường lao động là nơi trao đổi hàng hóa sức lao động giữa người sử dụng lao động và người lao động trên cơ sở thỏa thuận về tiền lương và điều kiện làm việc.',
-            },
-            {
-              question: 'Hàng hóa sức lao động trong quá trình lao động bao gồm yếu tố nào của con người?',
-              options: [
-                'Toàn bộ thể lực và trí lực của con người vận dụng vào quá trình lao động',
-                'Chỉ bao gồm cơ bắp và sức khỏe thể chất',
-                'Số tiền lương mà người lao động nhận được hàng tháng',
-                'Các công cụ và đồ bảo hộ lao động người công nhân mang theo',
-              ],
-              answerIndex: 0,
-              explanation: 'Hàng hóa sức lao động là toàn bộ thể lực và trí lực của con người vận dụng vào quá trình lao động.',
-            },
-            {
-              question: 'Việc các nhà máy đưa dây chuyền robot tự động vào sản xuất dẫn đến xu hướng biến động nào của thị trường lao động?',
-              options: [
-                'Giảm cầu lao động thủ công tay chân, nhưng tăng nhu cầu tuyển dụng kỹ sư lập trình và vận hành robot',
-                'Làm tăng mạnh nhu cầu tuyển dụng công nhân lao động phổ thông chưa qua đào tạo',
-                'Không làm thay đổi cơ cấu hay trình độ chuyên môn của nguồn lao động',
-                'Làm cho tất cả các nhà máy phải đóng cửa',
-              ],
-              answerIndex: 0,
-              explanation: 'Khoa học công nghệ phát triển làm thay đổi cơ cấu: giảm cầu lao động thủ công và đòi hỏi người lao động phải có trình độ chuyên môn, kĩ năng cao hơn.',
-            },
-            {
-              question: 'Quy trình tìm kiếm thông tin về thị trường lao động trong lĩnh vực kỹ thuật và công nghệ gồm 4 bước theo thứ tự nào sau đây?',
-              options: [
-                'Bước 1: Xác định mục tiêu -> Bước 2: Xác định nguồn thông tin -> Bước 3: Xác định công cụ -> Bước 4: Tiến hành tìm kiếm',
-                'Bước 1: Tiến hành tìm kiếm -> Bước 2: Xác định công cụ -> Bước 3: Đặt câu hỏi -> Bước 4: Thỏa thuận lương',
-                'Bước 1: Đi xin việc -> Bước 2: Đọc báo -> Bước 3: Hỏi bạn bè -> Bước 4: Chọn nghề',
-                'Bước 1: Xác định công cụ -> Bước 2: Nộp hồ sơ -> Bước 3: Học nghề -> Bước 4: Tìm nguồn tin',
-              ],
-              answerIndex: 0,
-              explanation: 'Quy trình tìm kiếm thông tin thị trường lao động chuẩn hóa gồm 4 bước: 1. Xác định mục tiêu -> 2. Xác định nguồn thông tin -> 3. Xác định công cụ -> 4. Tiến hành tìm kiếm.',
-            },
-          ],
-        },
-        {
-          id: 'cn9-b4',
-          grade: 9,
-          chapterId: 'cn9-c1',
-          chapterTitle: 'Chủ Đề I: Định Hướng Nghề Nghiệp',
-          lessonNumber: 4,
-          title: 'Bài 4. Quy trình lựa chọn nghề nghiệp',
-          moduleCode: 'CAREER_CHOICE_04',
-          description: 'Mô hình tam giác chọn nghề: Năng lực bản thân (Tôi có thể làm gì) - Sở thích đam mê (Tôi thích gì) - Nhu cầu xã hội (Xã hội cần gì).',
-          summary: [
-            'Quy trình 4 bước chọn nghề khoa học: 1. Tự thấu hiểu bản thân (tính cách, năng khiếu, sở trường) -> 2. Khám phá thế giới nghề nghiệp -> 3. So sánh đối chiếu sự phù hợp -> 4. Lập kế hoạch học tập và rèn luyện kỹ năng.',
-            'Tránh các sai lầm phổ biến: Chọn nghề theo trào lưu bạn bè rủ rê; chọn nghề chỉ vì danh tiếng ảo mà không hợp năng lực; phó mặc cho sự may rủi.',
-          ],
-          keyPoints: [
-            'Điểm giao thoa giữa Sở thích + Năng lực + Nhu cầu thị trường chính là sự nghiệp lý tưởng (mô hình Ikigai).',
-          ],
-          specs: [
-            { label: '3 đỉnh tam giác chọn nghề', value: 'Sở thích & Đam mê, Năng lực bản thân, Nhu cầu thị trường lao động' },
-            { label: 'Quy trình', value: 'Thấu hiểu bản thân -> Tìm hiểu nghề -> Đánh giá đối chiếu -> Quyết định & Hành động' },
-          ],
+          practicalProject: 'Quan sát mạng điện gia đình em: Thống kê số lượng công tắc, cầu dao/aptomat, ổ cắm điện và ghi chép thông số kỹ thuật (Uđm, Iđm) ghi trên nhãn vỏ của từng thiết bị.',
           codeSimulation: {
-            title: 'Thuật toán Định hướng nghề nghiệp STEM (Career Pathfinder Decoder)',
-            lang: 'python',
-            interactiveType: 'career_matrix',
-            description: 'Giải thuật phân tích trọng số trắc nghiệm năng khiếu (Tư duy không gian, logic toán, khéo tay, giao tiếp) để gợi ý nhóm ngành kỹ thuật phù hợp.',
-            code: `# STEM CAREER MATCHING ALGORITHM
-def evaluate_career_fit(logic_score, hands_on_score, space_score):
-    if logic_score >= 8 and space_score >= 8:
-        return "Kỹ sư Thiết kế Vi mạch & Phần mềm AI"
-    elif hands_on_score >= 8 and logic_score >= 6:
-        return "Kỹ sư Tự động hóa & Kỹ thuật Robot Mechatronics"
-    elif space_score >= 8 and hands_on_score >= 6:
-        return "Kiến trúc sư & Kỹ sư Thiết kế Cơ khí CAD/CAM"
-    else:
-        return "Kỹ thuật viên Vận hành Hệ thống Mạng & An toàn Điện"`,
+            title: 'Mô phỏng Đóng cắt & Quá tải Mạng điện gia đình (Circuit Breaker Simulator)',
+            lang: 'typescript',
+            interactiveType: 'circuit_breaker',
+            description: 'Trình mô phỏng cơ chế đóng cắt bằng tay của Aptomat & Công tắc, thử nghiệm hiện tượng quá tải khi cắm nhiều thiết bị và kích hoạt cơ chế tự ngắt bảo vệ an toàn.',
+            code: `// MÔ PHỎNG ĐÓNG CẮT & BẢO VỆ APTOMAT - CÔNG CỤ STEM
+interface CircuitStatus {
+  breakerOn: boolean;
+  switchOn: boolean;
+  ratedCurrent: number; // 16A
+  totalLoadAmps: number;
+  isOverloaded: boolean;
+}
+
+function evaluateCircuit(breaker: boolean, sw: boolean, loadAmps: number): string {
+  if (!breaker) return "Mạch ngắt hoàn toàn tại Aptomat nguồn.";
+  if (!sw) return "Aptomat đóng, nhưng công tắc mở (Đèn tắt).";
+  if (loadAmps > 16.0) {
+    return "CẢNH BÁO: Quá tải! Aptomat tự động ngắt (Bimetal trip).";
+  }
+  return "Mạch điện hoạt động an toàn và ổn định.";
+}`,
           },
           quiz: [
             {
-              question: 'Mô hình tam giác chọn nghề khoa học yêu cầu người học sinh phải cân nhắc sự giao thoa của 3 yếu tố nào?',
+              question: 'Thiết bị nào sau đây vừa có chức năng đóng cắt mạch điện bằng tay, vừa tự động ngắt mạch khi có sự cố quá tải hoặc ngắn mạch?',
               options: [
-                'Sở thích đam mê + Năng lực bản thân + Nhu cầu việc làm của xã hội',
-                'Ý kiến bạn thân + Độ nổi tiếng trên mạng xã hội + May rủi',
-                'Nghề nào nhàn rỗi nhất + Ăn ngon nhất + Ngủ nhiều nhất',
-                'Chọn nghề theo phong trào người khác làm gì mình làm đó',
+                'Aptomat (Cầu dao tự động)',
+                'Công tắc điện đơn cực',
+                'Ổ cắm điện 2 chấu',
+                'Phích cắm điện chân tròn',
               ],
               answerIndex: 0,
-              explanation: 'Giao thoa giữa sở thích cá nhân, năng lực thực tế và nhu cầu của xã hội tạo nên sự nghiệp bền vững, thành công.',
+              explanation: 'Aptomat kết hợp chức năng của cầu dao và cầu chì, tự ngắt khi quá tải (nhờ rơ le nhiệt) hoặc ngắn mạch (nhờ rơ le điện từ).',
             },
-          ],
-        },
-        {
-          id: 'cn9-b5',
-          grade: 9,
-          chapterId: 'cn9-c1',
-          chapterTitle: 'Chủ Đề I: Định Hướng Nghề Nghiệp',
-          lessonNumber: 5,
-          title: 'Bài 5. Dự án: Tự đánh giá mức độ phù hợp của bản thân với một số ngành nghề trong lĩnh vực kĩ thuật, công nghệ',
-          moduleCode: 'PROJECT_CAREER_FIT_05',
-          description: 'Xây dựng hồ sơ nghề nghiệp cá nhân (Career Portfolio), làm bài test tính cách nghề và lập lộ trình học tập 3 năm THPT.',
-          summary: [
-            'Học sinh thực hiện bài tự đánh giá toàn diện: Điểm mạnh điểm yếu các môn KHTN (Toán, Lý, Hóa, Tin, Công nghệ); mức độ khéo léo của đôi tay; sự kiên trì nhẫn nại khi giải quyết sự cố.',
-            'Lập kế hoạch hành động: Đặt mục tiêu điểm số các môn thi vào lớp 10, tham gia câu lạc bộ STEM robot hoặc tìm hiểu thực tế tại doanh nghiệp.',
-          ],
-          keyPoints: [
-            'Hiểu mình trước khi chọn nghề là chìa khóa tránh việc học nhầm ngành gây lãng phí thanh xuân.',
-          ],
-          specs: [
-            { label: 'Sản phẩm dự án', value: 'Bản đồ lộ trình nghề nghiệp cá nhân (Personal Career Roadmap)' },
-            { label: 'Khung thời gian', value: 'Lộ trình định hướng 3 năm cấp 3 và 4 năm đại học/cao đẳng' },
-          ],
-          practicalProject: 'Lập bản đồ tư duy "Tôi là ai trong tương lai 2030" gắn liền với một nghề nghiệp kỹ thuật mà em mơ ước.',
-          quiz: [
             {
-              question: 'Mục đích lớn nhất của việc làm hồ sơ tự đánh giá nghề nghiệp bản thân là gì?',
+              question: 'Trong mạng điện gia đình, công tắc điện thường được lắp đặt ở vị trí nào để đảm bảo an toàn điện?',
               options: [
-                'Nhận diện rõ điểm mạnh, điểm yếu và sở trường để chủ động lập kế hoạch học tập rèn luyện phù hợp',
-                'Để so sánh hơn thua với bạn bè trong lớp',
-                'Để nộp lấy điểm thưởng mà không cần đọc lại',
-                'Để biết mình không cần phải cố gắng học thêm môn nào nữa',
+                'Mắc trên dây pha (dây nóng), nối tiếp với phụ tải và sau thiết bị bảo vệ',
+                'Mắc trên dây trung tính (dây mát) trước phụ tải',
+                'Mắc song song với bóng đèn chiếu sáng',
+                'Mắc trực tiếp nối tắt giữa dây pha và dây trung tính',
               ],
               answerIndex: 0,
-              explanation: 'Đánh giá bản thân giúp người học chủ động lấp đầy các kỹ năng còn thiếu và chuẩn bị nền tảng tốt cho tương lai.',
+              explanation: 'Công tắc phải mắc trên dây pha để khi ngắt công tắc, phụ tải không còn điện thế nguy hiểm, an toàn khi thay bóng đèn hay sửa chữa.',
             },
-          ],
-        },
-      ],
-    },
-    {
-      id: 'cn9-c2',
-      grade: 9,
-      title: 'Chủ Đề II: Lắp Đặt Mạng Điện Trong Nhà',
-      code: 'CN9_MODULE_HOME_ELECTRICS',
-      description: 'Thực hành kỹ thuật lắp ráp tủ điện gia đình: Thiết bị đóng cắt bảo vệ, phụ kiện đi dây luồn ống và mạch điều khiển cơ bản.',
-      lessons: [
-        {
-          id: 'cn9-b6',
-          grade: 9,
-          chapterId: 'cn9-c2',
-          chapterTitle: 'Chủ Đề II: Lắp Đặt Mạng Điện Trong Nhà',
-          lessonNumber: 6,
-          title: 'Bài 6. Thiết bị đóng cắt và lấy điện',
-          moduleCode: 'ELEC_SWITCH_OUTLET_06',
-          description: 'Cầu dao, công tắc một chiều, công tắc hai chiều (công tắc đảo chiều cầu thang), ổ cắm điện và phích cắm điện.',
-          summary: [
-            'Thiết bị đóng cắt: Cầu dao (đóng cắt đồng thời cả 2 cực pha và trung tính), công tắc (đóng cắt dòng điện vào tải, có loại 2 cực và loại 3 cực chuyển mạch).',
-            'Thiết bị lấy điện: Ổ cắm điện (cố định trên tường/bảng điện), phích cắm điện (nối di động vào đồ dùng điện).',
-            'Thông số định mức: Điện áp định mức (220V), Cường độ dòng điện định mức (ví dụ 10A, 16A). Không dùng quá công suất định mức gây chảy nhựa chập cháy.',
-          ],
-          keyPoints: [
-            'Công tắc 3 cực (công tắc đảo chiều) thường dùng để lắp mạch đèn cầu thang bật tắt 2 vị trí độc lập.',
-          ],
-          specs: [
-            { label: 'Loại công tắc', value: 'Công tắc 2 cực (1 vị trí), Công tắc 3 cực (đảo chiều cầu thang)' },
-            { label: 'Tiêu chuẩn ổ cắm', value: 'Có màn che bảo vệ an toàn trẻ em và chân tiếp địa PE' },
-          ],
-          quiz: [
             {
-              question: 'Để lắp đặt mạch điện điều khiển một bóng đèn cầu thang có thể bật và tắt ở cả tầng 1 và tầng 2, ta cần dùng loại công tắc nào?',
+              question: 'Thiết bị lấy điện dùng để cắm nối di động vào nguồn điện cung cấp cho đồ dùng điện là gì?',
               options: [
-                'Hai công tắc 3 cực (công tắc đảo chiều)',
-                'Một công tắc 2 cực duy nhất',
-                'Một cầu dao 2 cực',
-                'Không có thiết bị nào làm được',
+                'Phích cắm điện',
+                'Ổ cắm điện',
+                'Cầu dao',
+                'Công tắc hai chiều',
               ],
               answerIndex: 0,
-              explanation: 'Hai công tắc 3 cực kết nối đảo cực cho phép đảo trạng thái đóng/ngắt đèn từ cả 2 vị trí đầu và cuối cầu thang.',
+              explanation: 'Phích cắm điện được gắn ở đầu dây đồ dùng điện, dùng để cắm vào ổ cắm lấy điện cơ động.',
             },
-          ],
-        },
-        {
-          id: 'cn9-b7',
-          grade: 9,
-          chapterId: 'cn9-c2',
-          chapterTitle: 'Chủ Đề II: Lắp Đặt Mạng Điện Trong Nhà',
-          lessonNumber: 7,
-          title: 'Bài 7. Dụng cụ lắp đặt mạng điện',
-          moduleCode: 'ELEC_INSTALL_TOOLS_07',
-          description: 'Kìm tuốt dây điện tự động, kìm bấm cos, tua vít thử điện, máy khoan bê tông cầm tay và đồng hồ đo vạn năng VOM.',
-          summary: [
-            'Dụng cụ đo và kiểm tra: Đồng hồ vạn năng DMM (đo điện áp V, dòng điện A, thông mạch Ω), bút thử điện.',
-            'Dụng cụ cơ khí lắp điện: Kìm cắt chéo, kìm nhọn, kìm tuốt dây, tua vít 2 cạnh và 4 cạnh cách điện 1000V.',
-            'Dụng cụ thi công: Máy khoan cầm tay, thước thủy nivo cân bằng bảng điện.',
-          ],
-          keyPoints: [
-            'Tay cầm của mọi dụng cụ thợ điện đều phải được bọc lớp nhựa hoặc cao su cách điện đạt chứng chỉ an toàn.',
-          ],
-          specs: [
-            { label: 'Đồng hồ đo', value: 'Digital Multimeter (VOM kỹ thuật số)' },
-            { label: 'Cấp bảo vệ dụng cụ', value: 'Cách điện an toàn 1000V AC' },
-          ],
-          quiz: [
             {
-              question: 'Dụng cụ nào giúp người thợ điện bóc tách lớp vỏ bọc cách điện PVC của dây điện nhanh gọn mà không làm đứt sợi lõi đồng bên trong?',
-              options: ['Kìm tuốt dây điện chuyên dụng', 'Búa đinh', 'Cưa sắt kim loại', 'Kéo cắt giấy học sinh'],
-              answerIndex: 0,
-              explanation: 'Kìm tuốt dây có các cỡ lỗ chuẩn xác ôm vừa khít đường kính vỏ ngoài giúp tách vỏ mà không gây xước lõi đồng dẫn điện.',
-            },
-          ],
-        },
-        {
-          id: 'cn9-b8',
-          grade: 9,
-          chapterId: 'cn9-c2',
-          chapterTitle: 'Chủ Đề II: Lắp Đặt Mạng Điện Trong Nhà',
-          lessonNumber: 8,
-          title: 'Bài 8. Thiết kế và lắp đặt mạch điện điều khiển cơ bản',
-          moduleCode: 'ELEC_CIRCUIT_DESIGN_08',
-          description: 'Quy trình 5 bước lắp bảng điện gia đình: Vạch dấu -> Khoan lỗ -> Lắp thiết bị vào bảng -> Nối dây mạch điện -> Kiểm tra thông mạch.',
-          summary: [
-            'Mạch điện gồm: 1 Aptomat bảo vệ, 1 ổ cắm lấy điện, 1 công tắc đơn điều khiển 1 đèn sợi đốt/LED.',
-            'Quy trình 5 bước thi công chuẩn công nghệ:',
-            '1. Vạch dấu vị trí thiết bị trên bảng nhựa.',
-            '2. Khoan lỗ bắt vít và lỗ luồn dây dẫn điện.',
-            '3. Lắp cố định các khí cụ điện lên bảng.',
-            '4. Đi dây theo sơ đồ lắp đặt (dây pha vào Aptomat trước, qua công tắc tới đuôi đèn; dây trung tính về đuôi đèn).',
-            '5. Kiểm tra thông mạch bằng đồng hồ vạn năng VOM trước khi đóng điện thử tải.',
-          ],
-          keyPoints: [
-            'Bắt buộc kiểm tra nguội (thông mạch, chống ngắn mạch) trước khi cắm nguồn điện 220V thực tế.',
-          ],
-          specs: [
-            { label: 'Quy trình 5 bước', value: 'Vạch dấu -> Khoan lỗ -> Lắp thiết bị -> Đấu dây -> Kiểm tra thông mạch' },
-            { label: 'Quy tắc an toàn', value: 'Cắt nguồn hoàn toàn khi đấu nối dây' },
-          ],
-          quiz: [
-            {
-              question: 'Tại sao sau khi đấu nối mạch điện xong, người thợ điện bắt buộc phải dùng đồng hồ đo điện kiểm tra nguội trước khi đóng cầu dao cấp điện?',
+              question: 'Bộ phận dẫn điện (tiếp điểm) của công tắc, cầu dao và ổ cắm điện thường được làm bằng vật liệu gì?',
               options: [
-                'Để phát hiện sớm nguy cơ chạm chập ngắn mạch (pha chạm trung tính), tránh nổ cầu dao và cháy dây dẫn',
-                'Để làm sạch bụi bẩn trên bảng điện',
-                'Để làm cho đèn sáng hơn',
-                'Không cần thiết, có thể cắm điện ngay',
+                'Đồng hoặc hợp kim đồng có tính đàn hồi cao',
+                'Nhựa cứng Bakelite chống cháy',
+                'Sứ cách điện phủ men',
+                'Cao su tổng hợp cách nhiệt',
               ],
               answerIndex: 0,
-              explanation: 'Kiểm tra thông mạch khi chưa cấp điện (kiểm tra nguội) đảm bảo không có sự đoản mạch giữa dây pha và dây mát, ngăn ngừa nổ chập điện.',
+              explanation: 'Các cực dẫn điện làm bằng đồng hoặc hợp kim của đồng vì đồng dẫn điện tốt, ít bị oxy hóa và đàn hồi giữ tiếp xúc chặt chẽ.',
             },
-          ],
-        },
-        {
-          id: 'cn9-b9',
-          grade: 9,
-          chapterId: 'cn9-c2',
-          chapterTitle: 'Chủ Đề II: Lắp Đặt Mạng Điện Trong Nhà',
-          lessonNumber: 9,
-          title: 'Bài 9. Dự án: Lắp đặt mạng điện mô hình',
-          moduleCode: 'PROJECT_ELEC_MODEL_09',
-          description: 'Thi công hoàn chỉnh bảng điện mô hình điều khiển phòng khách và hành lang chiếu sáng, đánh giá độ thẩm mỹ và an toàn.',
-          summary: [
-            'Học sinh thực hành theo nhóm trên bảng nhựa thực hành thí nghiệm kỹ thuật.',
-            'Nội dung dự án: Lắp đặt mạch gồm Aptomat tổng, công tắc đơn điều khiển đèn phòng ngủ, cặp công tắc 3 cực điều khiển đèn cầu thang hành lang, và ổ cắm đôi có tiếp địa.',
-            'Tiêu chí nghiệm thu: Mạch hoạt động đúng logic, đường dây đi vuông vức ghém vào máng gen thẩm mỹ, mối nối chắc chắn bọc gen co nhiệt an toàn.',
-          ],
-          keyPoints: [
-            'Rèn luyện kỹ năng thực hành, tác phong công nghiệp và tinh thần hợp tác làm việc nhóm.',
-          ],
-          specs: [
-            { label: 'Thiết bị thực hành', value: 'Bảng điện gỗ/nhựa 20x30cm, Aptomat MCB 10A, Công tắc 3 cực, Ống gen nẹp dây' },
-            { label: 'Tiêu chí nghiệm thu', value: 'Chính xác chức năng, an toàn điện tuyệt đối, thẩm mỹ gọn gàng' },
-          ],
-          practicalProject: 'Lắp ráp hoàn chỉnh mô hình mạch điện gia đình thu nhỏ trên sa bàn gỗ, thuyết minh nguyên lý vận hành trước lớp.',
-          quiz: [
             {
-              question: 'Trong tiêu chuẩn nghiệm thu dự án lắp mạng điện thực tế, yếu tố nào dưới đây là bắt buộc hàng đầu?',
+              question: 'Ý nghĩa của số ghi "220V - 10A" trên vỏ một công tắc điện là gì?',
               options: [
-                'An toàn cách điện tuyệt đối, không rò rỉ điện ra vỏ kim loại',
-                'Dây điện phải càng loằng ngoằng càng tốt',
-                'Bảng điện phải có thật nhiều màu sơn sặc sỡ',
-                'Phải dùng dây điện kích cỡ nhỏ nhất có thể',
+                'Điện áp định mức là 220V và cường độ dòng điện định mức là 10A',
+                'Công tắc chỉ hoạt động được khi dòng điện đúng bằng 10A',
+                'Công suất tiêu thụ điện của công tắc là 2200W',
+                'Công tắc tạo ra nguồn điện 220V và 10A',
               ],
               answerIndex: 0,
-              explanation: 'An toàn tính mạng của người sử dụng luôn là tiêu chuẩn số 1 trong mọi công trình cơ điện kỹ thuật.',
+              explanation: '220V là điện áp định mức an toàn, 10A là cường độ dòng điện định mức tối đa cho phép chạy qua tiếp điểm liên tục.',
             },
           ],
         },

@@ -1,6 +1,6 @@
 import React from 'react';
 import { GradeLevel } from '../types/curriculum';
-import { Volume2, VolumeX, Award, QrCode, Bot } from 'lucide-react';
+import { Volume2, VolumeX, Award, QrCode, Bot, Zap } from 'lucide-react';
 import { playCyberBeep } from '../utils/audio';
 
 interface CyberHeaderProps {
@@ -10,6 +10,7 @@ interface CyberHeaderProps {
   onToggleSound: () => void;
   onOpenQRModal: () => void;
   onJumpToSTEMLab?: () => void;
+  onOpenLesson?: () => void;
 }
 
 export const CyberHeader: React.FC<CyberHeaderProps> = ({
@@ -19,6 +20,7 @@ export const CyberHeader: React.FC<CyberHeaderProps> = ({
   onToggleSound,
   onOpenQRModal,
   onJumpToSTEMLab,
+  onOpenLesson,
 }) => {
   const grades: { level: GradeLevel; label: string }[] = [
     { level: 6, label: 'Khối 6' },
@@ -36,7 +38,7 @@ export const CyberHeader: React.FC<CyberHeaderProps> = ({
             <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse shadow-[0_0_8px_rgba(6,182,212,0.8)] shrink-0" />
             <span>TỔ STEM FSCBN</span>
             <span className="hidden sm:inline-flex px-2 py-0.5 rounded text-[10px] font-cyber font-semibold bg-amber-950/80 text-amber-300 border border-amber-500/60 shadow-[0_0_8px_rgba(245,158,11,0.3)]">
-              HỆ THỐNG ÔN THI THCS
+              ÔN THI CUỐI KÌ THCS
             </span>
           </div>
         </div>
@@ -65,19 +67,35 @@ export const CyberHeader: React.FC<CyberHeaderProps> = ({
           })}
         </nav>
 
-        {/* Actions: Robot Lab + QR Code + Sound Toggle */}
+        {/* Actions: Bài học Lớp 9 + Robot Lab + QR Code + Sound Toggle */}
         <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            onClick={() => {
-              playCyberBeep(650, 'sine', 0.04);
-              if (onJumpToSTEMLab) onJumpToSTEMLab();
-            }}
-            title="Mở phòng thí nghiệm Robot Lab & Trình mô phỏng phụ"
-            className="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-cyber tracking-wider transition-all flex items-center gap-1.5 cursor-pointer bg-purple-950/70 hover:bg-purple-900/90 text-purple-300 border border-purple-500/50 shadow-[0_0_10px_rgba(168,85,247,0.2)]"
-          >
-            <Bot className="w-3.5 h-3.5 text-purple-400" />
-            <span className="hidden md:inline">Robot Lab & Mô Phỏng</span>
-          </button>
+          {onOpenLesson && (
+            <button
+              onClick={() => {
+                playCyberBeep(620, 'sine', 0.04);
+                onOpenLesson();
+              }}
+              title="Mở Bài 1: Thiết bị đóng cắt và lấy điện trong gia đình (Công nghệ 9)"
+              className="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-cyber tracking-wider transition-all flex items-center gap-1.5 cursor-pointer bg-amber-950/80 hover:bg-amber-900 text-amber-300 border border-amber-500/60 shadow-[0_0_12px_rgba(245,158,11,0.3)] font-bold"
+            >
+              <Zap className="w-3.5 h-3.5 text-amber-400" />
+              <span>Bài Học Mạng Điện 9</span>
+            </button>
+          )}
+
+          {onJumpToSTEMLab && (
+            <button
+              onClick={() => {
+                playCyberBeep(650, 'sine', 0.04);
+                onJumpToSTEMLab();
+              }}
+              title="Mở phòng thí nghiệm Robot Lab & Trình mô phỏng phụ"
+              className="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-cyber tracking-wider transition-all flex items-center gap-1.5 cursor-pointer bg-purple-950/70 hover:bg-purple-900/90 text-purple-300 border border-purple-500/50 shadow-[0_0_10px_rgba(168,85,247,0.2)]"
+            >
+              <Bot className="w-3.5 h-3.5 text-purple-400" />
+              <span className="hidden md:inline">Robot Lab & Mô Phỏng</span>
+            </button>
+          )}
 
           <button
             onClick={() => {

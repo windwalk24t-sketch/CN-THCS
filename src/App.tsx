@@ -10,8 +10,8 @@ import { toggleSound, isSoundEnabled, playCyberBeep } from './utils/audio';
 import { BookOpen, Bot, Layers, Sparkles } from 'lucide-react';
 
 export default function App() {
-  // Focus on THCS Exam Review by Grade (6, 7, 8, 9) + STEM Robot Lab & Simulators
-  const [selectedGrade, setSelectedGrade] = useState<GradeLevel>(8);
+  // Focus on Final Exam Review (Ôn thi cuối kì) for Công nghệ 6, 7, 8, 9 + STEM Robot Lab & Simulators
+  const [selectedGrade, setSelectedGrade] = useState<GradeLevel>(6);
   const [activeSection, setActiveSection] = useState<'all' | 'exam' | 'stem_lab'>('all');
   const [soundActive, setSoundActive] = useState(isSoundEnabled());
   const [isQRModalOpen, setIsQRModalOpen] = useState(false);
@@ -45,7 +45,7 @@ export default function App() {
         onJumpToSTEMLab={handleJumpToSTEMLab}
       />
 
-      {/* Cyber Hero Banner for Exam Review & Robot Lab */}
+      {/* Cyber Hero Banner for Final Exam Review */}
       <CyberHero
         selectedGrade={selectedGrade}
         onSelectGrade={(g) => setSelectedGrade(g)}
@@ -55,9 +55,9 @@ export default function App() {
       {/* Section Quick Switcher Bar */}
       <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-4 pb-2">
         <div className="flex flex-wrap items-center justify-between gap-3 p-2 bg-slate-900/80 border border-cyan-900/50 rounded-2xl backdrop-blur-md shadow-lg">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <span className="text-xs font-cyber text-slate-400 pl-2 hidden sm:inline">CHUYỂN KHÔNG GIAN:</span>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 flex-wrap">
               <button
                 onClick={() => {
                   playCyberBeep(650, 'sine', 0.03);
@@ -85,7 +85,7 @@ export default function App() {
                 }`}
               >
                 <BookOpen className="w-3.5 h-3.5" />
-                <span>Đề Ôn Thi THCS (Khối 6-9)</span>
+                <span>Ôn Thi Cuối Kì (Khối 6-9)</span>
               </button>
 
               <button
@@ -100,7 +100,7 @@ export default function App() {
                 }`}
               >
                 <Bot className="w-3.5 h-3.5" />
-                <span>Robot Lab & 4 Trình Mô Phỏng</span>
+                <span>Robot Lab &amp; Mô Phỏng</span>
               </button>
             </div>
           </div>
@@ -112,9 +112,8 @@ export default function App() {
         </div>
       </div>
 
-      {/* Main Content Area */}
+      {/* Main Content Area: Final Exam Review & STEM Simulators */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-10">
-        {/* THCS Exam Section */}
         {(activeSection === 'all' || activeSection === 'exam') && (
           <section id="thcs-exam-section">
             <THCSExamView
@@ -124,7 +123,6 @@ export default function App() {
           </section>
         )}
 
-        {/* STEM Robot Lab & Simulators Section */}
         {(activeSection === 'all' || activeSection === 'stem_lab') && (
           <STEMLabSection />
         )}

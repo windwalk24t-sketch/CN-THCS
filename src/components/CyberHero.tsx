@@ -14,13 +14,12 @@ interface CyberHeroProps {
 }
 
 const EXAM_TERMINAL_LOGS = [
-  'HỆ THỐNG ĐANG MỞ ĐỀ ÔN TẬP: KHỐI 6 · KHỐI 7 · KHỐI 8 · KHỐI 9',
-  'CÔNG NGHỆ 6: NHÀ Ở · VẬT LIỆU XÂY DỰNG · NHÀ THÔNG MINH · DINH DƯỠNG (15 TN + 3 TL)',
-  'CÔNG NGHỆ 7: THU HOẠCH NÔNG SẢN · TRỒNG TRỌT · PHÒNG TRỪ SÂU BỆNH · NHÂN GIỐNG VÔ TÍNH (15 TN + 4 TL)',
-  'CÔNG NGHỆ 8: VẬT LIỆU CƠ KHÍ · BẢN VẼ KỸ THUẬT · HÌNH CHIẾU · KHỐI TRÒN XOAY · AN TOÀN ĐIỆN (15 TN + 4 TL)',
-  'CÔNG NGHỆ 9: THIẾT BỊ ĐIỆN DÂN DỤNG · ĐỊNH HƯỚNG NGHỀ KỸ THUẬT STEM (15 TN + 3 TL)',
-  'TỰ ĐỘNG CHẤM ĐIỂM TRẮC NGHIỆM · HỌC SINH NỘP BÀI TRỰC TIẾP VỀ BÀN GIÁO VIÊN',
-  'TỔ STEM FSCBN: SẴN SÀNG ĐÁNH GIÁ, CHẤM TỰ LUẬN & XUẤT BẢNG ĐIỂM',
+  'ĐANG MỞ ĐỀ ÔN THI CUỐI KÌ CÔNG NGHỆ THCS: KHỐI 6 · KHỐI 7 · KHỐI 8 · KHỐI 9',
+  'CÔNG NGHỆ 6: NHÀ Ở · XÂY DỰNG · NHÀ THÔNG MINH · DINH DƯỠNG (25 CÂU TRẮC NGHIỆM)',
+  'CÔNG NGHỆ 7: TRỒNG TRỌT · CHĂM SÓC · PHÒNG TRỪ SÂU BỆNH · THU HOẠCH (25 CÂU TRẮC NGHIỆM)',
+  'CÔNG NGHỆ 8: BẢN VẼ KĨ THUẬT · VẬT LIỆU CƠ KHÍ · TRUYỀN ĐỘNG · GIA CÔNG (25 CÂU TRẮC NGHIỆM)',
+  'CÔNG NGHỆ 9: THIẾT BỊ ĐIỆN · ĐO LƯỜNG ĐIỆN · ĐỊNH HƯỚNG NGHỀ NGHIỆP (25 CÂU TRẮC NGHIỆM)',
+  'TỰ ĐỘNG CHẤM ĐIỂM HỆ 10 · ĐỒNG BỘ KẾT QUẢ VỀ BÀN GIÁO VIÊN & BẢNG VINH DANH',
 ];
 
 export const CyberHero: React.FC<CyberHeroProps> = ({
@@ -45,22 +44,22 @@ export const CyberHero: React.FC<CyberHeroProps> = ({
     {
       level: 6,
       label: 'Khối 6',
-      topics: 'Nhà ở & Nhà thông minh',
+      topics: 'Nhà ở · Nhà thông minh · Dinh dưỡng',
     },
     {
       level: 7,
       label: 'Khối 7',
-      topics: 'Trồng trọt & Nông sản',
+      topics: 'Trồng trọt · Chăm sóc · Thu hoạch',
     },
     {
       level: 8,
       label: 'Khối 8',
-      topics: 'Bản vẽ kỹ thuật & Điện',
+      topics: 'Bản vẽ kĩ thuật · Cơ khí · Gia công',
     },
     {
       level: 9,
       label: 'Khối 9',
-      topics: 'Hệ thống điện & Hướng nghiệp',
+      topics: 'Thiết bị điện · Đo lường · Nghề nghiệp',
     },
   ];
 
@@ -87,13 +86,13 @@ export const CyberHero: React.FC<CyberHeroProps> = ({
 
             <div>
               <h1 className="font-cyber font-extrabold text-2xl sm:text-4xl lg:text-5xl tracking-tight text-slate-100 leading-tight">
-                HỆ THỐNG ÔN THI
+                ÔN THI CUỐI KÌ
                 <span className="block text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-yellow-300 to-cyan-400 mt-1">
                   CÔNG NGHỆ THCS (KHỐI 6 · 7 · 8 · 9)
                 </span>
               </h1>
               <p className="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
-                Bộ sách Kết Nối Tri Thức Với Cuộc Sống. Học sinh đăng ký họ tên, biệt danh để làm bài trực tuyến; hệ thống tự động chấm điểm trắc nghiệm khách quan và gửi toàn bộ bài làm về Bàn giáo viên TỔ STEM FSCBN.
+                Bộ đề ôn thi cuối kì 25 câu trắc nghiệm chuẩn sách Kết Nối Tri Thức Với Cuộc Sống. Học sinh nhập họ tên để làm bài trực tuyến; hệ thống tự động chấm điểm hệ 10, hiển thị chi tiết đúng/sai từng câu và gửi kết quả về Bàn giáo viên TỔ STEM FSCBN.
               </p>
             </div>
 
@@ -144,7 +143,11 @@ export const CyberHero: React.FC<CyberHeroProps> = ({
                       </div>
                       <div className="text-[10px] font-mono text-cyan-400/80 mt-1.5 flex items-center gap-1">
                         <CheckCircle className="w-3 h-3 text-emerald-400" />
-                        <span>{examInfo.multipleChoice.length} TN + {examInfo.essay.length} TL</span>
+                        <span>
+                          {examInfo.essay.length > 0
+                            ? `${examInfo.multipleChoice.length} TN + ${examInfo.essay.length} TL`
+                            : `${examInfo.multipleChoice.length} câu TN`}
+                        </span>
                       </div>
                     </button>
                   );
@@ -172,7 +175,7 @@ export const CyberHero: React.FC<CyberHeroProps> = ({
                 </div>
                 <div className="font-mono text-[11px] text-amber-300 flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                  <span>ĐANG MỞ ĐỀ ÔN THI</span>
+                  <span>ÔN THI CUỐI KÌ</span>
                 </div>
               </div>
             </div>
