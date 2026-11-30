@@ -1061,7 +1061,7 @@ export const GRADE_9_EXAM: GradeExamSet = {
       question: 'Bộ phận nào của cầu dao dùng để đóng, cắt mạch điện?',
       options: [
         { key: 'A', text: 'Vỏ cầu dao.' },
-        { key: 'B', text: 'Tay nắm.' },
+        { key: 'B', text: 'Các cực nối điện.' },
         { key: 'C', text: 'Đế cách điện.' },
         { key: 'D', text: 'Cần đóng cắt.' },
       ],
