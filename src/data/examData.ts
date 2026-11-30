@@ -813,7 +813,7 @@ export const GRADE_8_EXAM: GradeExamSet = {
       question: 'Bảng kê trong bản vẽ lắp có tác dụng gì?',
       options: [
         { key: 'A', text: 'Thể hiện kích thước chung của sản phẩm.' },
-        { key: 'B', text: 'Cho biết tên gọi và số lượng các chi tiết.' },
+        { key: 'B', text: 'Cho biết số thứ tự, tên gọi chi tiết, số lượng, vật liệu.' },
         { key: 'C', text: 'Thể hiện hình dạng bên ngoài của sản phẩm.' },
         { key: 'D', text: 'Cho biết vật liệu xây dựng sản phẩm.' },
       ],
