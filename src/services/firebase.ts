@@ -11,9 +11,14 @@ import {
   getDocFromServer,
   query,
   orderBy,
+  writeBatch,
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
-import { StudentSubmission, EXAM_STORAGE_KEY } from '../data/examData';
+import {
+  StudentSubmission,
+  LiveExamSession,
+  EXAM_STORAGE_KEY,
+} from '../data/examData';
 
 // Initialize Firebase App
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
@@ -25,8 +30,44 @@ export const db =
     ? getFirestore(app, firebaseConfig.firestoreDatabaseId)
     : getFirestore(app);
 
-// Collection name for live cloud submissions
+// Collection names
 const SUBMISSIONS_COLLECTION = 'exam_submissions';
+const LIVE_SESSIONS_COLLECTION = 'live_exam_sessions';
+
+export enum OperationType {
+  CREATE = 'create',
+  UPDATE = 'update',
+  DELETE = 'delete',
+  LIST = 'list',
+  GET = 'get',
+  WRITE = 'write',
+}
+
+export interface FirestoreErrorInfo {
+  error: string;
+  operationType: OperationType;
+  path: string | null;
+  authInfo: {
+    userId?: string | null;
+  };
+}
+
+export function handleFirestoreError(
+  error: unknown,
+  operationType: OperationType,
+  path: string | null
+): never {
+  const errInfo: FirestoreErrorInfo = {
+    error: error instanceof Error ? error.message : String(error),
+    operationType,
+    path,
+    authInfo: {
+      userId: null,
+    },
+  };
+  console.error('Firestore Error: ', JSON.stringify(errInfo));
+  throw new Error(JSON.stringify(errInfo));
+}
 
 // Test connection on boot
 export async function testFirestoreConnection(): Promise<boolean> {
@@ -39,7 +80,6 @@ export async function testFirestoreConnection(): Promise<boolean> {
       console.warn('[Firestore] Client appears offline, checking configuration.');
       return false;
     }
-    // Document not found is fine, connection succeeded
     return true;
   }
 }
@@ -68,6 +108,7 @@ export async function saveSubmissionToCloud(
   }
 
   // Save to Firestore
+  const path = `${SUBMISSIONS_COLLECTION}/${submission.id}`;
   try {
     const docRef = doc(db, SUBMISSIONS_COLLECTION, submission.id);
     const payload = {
@@ -77,14 +118,12 @@ export async function saveSubmissionToCloud(
     await setDoc(docRef, payload);
     console.log('[Firestore] Submission saved to cloud:', submission.id);
   } catch (err) {
-    console.error('[Firestore] Failed to save submission to cloud:', err);
-    throw err;
+    handleFirestoreError(err, OperationType.WRITE, path);
   }
 }
 
 /**
  * Real-time listener for all submissions across any devices.
- * Invokes callback whenever any student on any machine submits or teacher grades.
  */
 export function subscribeToSubmissions(
   onUpdate: (submissions: StudentSubmission[]) => void,
@@ -102,7 +141,6 @@ export function subscribeToSubmissions(
           cloudList.push(d.data() as StudentSubmission);
         });
 
-        // Merge with any local submissions
         try {
           const raw = localStorage.getItem(EXAM_STORAGE_KEY);
           if (raw) {
@@ -113,7 +151,6 @@ export function subscribeToSubmissions(
               }
             });
           }
-          // Update local cache
           localStorage.setItem(EXAM_STORAGE_KEY, JSON.stringify(cloudList));
         } catch {
           // Ignore
@@ -125,7 +162,6 @@ export function subscribeToSubmissions(
         console.error('[Firestore] Real-time subscription error:', error);
         onError?.(error);
 
-        // Fallback to local storage if Firestore connection errors
         try {
           const raw = localStorage.getItem(EXAM_STORAGE_KEY);
           if (raw) {
@@ -151,7 +187,6 @@ export async function updateSubmissionInCloud(
   submissionId: string,
   updates: Partial<StudentSubmission>
 ): Promise<void> {
-  // Update local storage
   try {
     const raw = localStorage.getItem(EXAM_STORAGE_KEY);
     if (raw) {
@@ -165,14 +200,13 @@ export async function updateSubmissionInCloud(
     // Ignore
   }
 
-  // Update in Firestore
+  const path = `${SUBMISSIONS_COLLECTION}/${submissionId}`;
   try {
     const docRef = doc(db, SUBMISSIONS_COLLECTION, submissionId);
     await updateDoc(docRef, updates as any);
     console.log('[Firestore] Submission updated:', submissionId);
   } catch (err) {
-    console.error('[Firestore] Failed to update submission in cloud:', err);
-    throw err;
+    handleFirestoreError(err, OperationType.UPDATE, path);
   }
 }
 
@@ -182,7 +216,6 @@ export async function updateSubmissionInCloud(
 export async function deleteSubmissionFromCloud(
   submissionId: string
 ): Promise<void> {
-  // Delete from local storage
   try {
     const raw = localStorage.getItem(EXAM_STORAGE_KEY);
     if (raw) {
@@ -194,14 +227,13 @@ export async function deleteSubmissionFromCloud(
     // Ignore
   }
 
-  // Delete from Firestore
+  const path = `${SUBMISSIONS_COLLECTION}/${submissionId}`;
   try {
     const docRef = doc(db, SUBMISSIONS_COLLECTION, submissionId);
     await deleteDoc(docRef);
     console.log('[Firestore] Submission deleted from cloud:', submissionId);
   } catch (err) {
-    console.error('[Firestore] Failed to delete submission from cloud:', err);
-    throw err;
+    handleFirestoreError(err, OperationType.DELETE, path);
   }
 }
 
@@ -226,3 +258,105 @@ export async function fetchAllSubmissions(): Promise<StudentSubmission[]> {
     }
   }
 }
+
+// =========================================================================
+// LIVE EXAM MONITORING (GIÁM SÁT MÀN HÌNH BÀI LÀM TRỰC TIẾP - MIỄN PHÍ)
+// =========================================================================
+
+/**
+ * Create or update a student's live exam monitoring session in Firestore.
+ * Enforces field boundaries to stay compliant with Firestore rules and free-tier quotas.
+ */
+export async function startOrUpdateLiveSession(
+  session: LiveExamSession
+): Promise<void> {
+  const path = `${LIVE_SESSIONS_COLLECTION}/${session.id}`;
+  try {
+    const docRef = doc(db, LIVE_SESSIONS_COLLECTION, session.id);
+    const sanitizedPayload: LiveExamSession = {
+      id: session.id.slice(0, 100),
+      grade: session.grade,
+      studentName: session.studentName.trim().slice(0, 120) || 'Học sinh',
+      nickname: (session.nickname || 'cute student').trim().slice(0, 80),
+      studentClass: session.studentClass.trim().slice(0, 40) || `${session.grade}A1`,
+      startedAt: session.startedAt.slice(0, 60),
+      startedAtMs: session.startedAtMs,
+      lastActiveAtMs: session.lastActiveAtMs,
+      elapsedSeconds: Math.max(0, Math.floor(session.elapsedSeconds)),
+      currentQuestionId: Math.max(1, Math.floor(session.currentQuestionId)),
+      answeredCount: Math.max(0, Math.floor(session.answeredCount)),
+      totalMC: Math.max(1, Math.min(100, Math.floor(session.totalMC))),
+      multipleChoiceAnswers: session.multipleChoiceAnswers || {},
+      ...(session.essayAnswers ? { essayAnswers: session.essayAnswers } : {}),
+      tabSwitchCount: Math.max(0, Math.floor(session.tabSwitchCount)),
+      isTabFocused: Boolean(session.isTabFocused),
+      violationLogs: (session.violationLogs || []).slice(-20),
+      status: session.status,
+    };
+    await setDoc(docRef, sanitizedPayload);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+/**
+ * Real-time listener for all live exam sessions (used only inside Teacher Desk).
+ */
+export function subscribeToLiveSessions(
+  onUpdate: (sessions: LiveExamSession[]) => void,
+  onError?: (error: Error) => void
+): () => void {
+  try {
+    const colRef = collection(db, LIVE_SESSIONS_COLLECTION);
+    const q = query(colRef, orderBy('lastActiveAtMs', 'desc'));
+
+    const unsubscribe = onSnapshot(
+      q,
+      (snapshot) => {
+        const list: LiveExamSession[] = [];
+        snapshot.forEach((d) => {
+          list.push(d.data() as LiveExamSession);
+        });
+        onUpdate(list);
+      },
+      (error) => {
+        console.error('[Firestore] Live sessions subscription error:', error);
+        onError?.(error);
+      }
+    );
+
+    return unsubscribe;
+  } catch (err) {
+    console.error('[Firestore] Failed to subscribe to live sessions:', err);
+    return () => {};
+  }
+}
+
+/**
+ * Delete a single live exam session.
+ */
+export async function deleteLiveSession(sessionId: string): Promise<void> {
+  const path = `${LIVE_SESSIONS_COLLECTION}/${sessionId}`;
+  try {
+    await deleteDoc(doc(db, LIVE_SESSIONS_COLLECTION, sessionId));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, path);
+  }
+}
+
+/**
+ * Batch delete multiple live sessions (e.g., clearing finished/stale sessions).
+ */
+export async function clearLiveSessions(sessionIds: string[]): Promise<void> {
+  if (sessionIds.length === 0) return;
+  try {
+    const batch = writeBatch(db);
+    sessionIds.slice(0, 400).forEach((id) => {
+      batch.delete(doc(db, LIVE_SESSIONS_COLLECTION, id));
+    });
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, LIVE_SESSIONS_COLLECTION);
+  }
+}
+

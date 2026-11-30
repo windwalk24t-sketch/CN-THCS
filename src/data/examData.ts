@@ -43,6 +43,33 @@ export interface StudentSubmission {
   status: 'submitted' | 'graded';
 }
 
+export interface TabViolationEvent {
+  time: string;
+  type: 'tab_switch' | 'window_blur';
+  durationSec?: number;
+}
+
+export interface LiveExamSession {
+  id: string;
+  grade: GradeLevel;
+  studentName: string;
+  nickname?: string;
+  studentClass: string;
+  startedAt: string;
+  startedAtMs: number;
+  lastActiveAtMs: number;
+  elapsedSeconds: number;
+  currentQuestionId: number;
+  answeredCount: number;
+  totalMC: number;
+  multipleChoiceAnswers: Record<number, 'A' | 'B' | 'C' | 'D'>;
+  essayAnswers?: Record<number, string>;
+  tabSwitchCount: number;
+  isTabFocused: boolean;
+  violationLogs: TabViolationEvent[];
+  status: 'in_progress' | 'submitted';
+}
+
 export const TEACHER_PASSWORDS = ['giaovienfscbn', 'taind93'];
 export const TEACHER_EXAM_PASS = 'giaovienfscbn';
 

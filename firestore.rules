@@ -1,9 +1,57 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 100 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidLiveSession(data) {
+      return data.keys().hasAll([
+          'id', 'grade', 'studentName', 'studentClass',
+          'startedAt', 'startedAtMs', 'lastActiveAtMs',
+          'elapsedSeconds', 'currentQuestionId', 'answeredCount',
+          'totalMC', 'multipleChoiceAnswers', 'tabSwitchCount',
+          'isTabFocused', 'violationLogs', 'status'
+        ])
+        && data.keys().hasOnly([
+          'id', 'grade', 'studentName', 'nickname', 'studentClass',
+          'startedAt', 'startedAtMs', 'lastActiveAtMs',
+          'elapsedSeconds', 'currentQuestionId', 'answeredCount',
+          'totalMC', 'multipleChoiceAnswers', 'essayAnswers',
+          'tabSwitchCount', 'isTabFocused', 'violationLogs', 'status'
+        ])
+        && data.id is string && data.id.size() > 0 && data.id.size() <= 100
+        && data.grade in [6, 7, 8, 9]
+        && data.studentName is string && data.studentName.size() > 0 && data.studentName.size() <= 120
+        && (!('nickname' in data) || (data.nickname is string && data.nickname.size() <= 80))
+        && data.studentClass is string && data.studentClass.size() > 0 && data.studentClass.size() <= 40
+        && data.startedAt is string && data.startedAt.size() <= 60
+        && data.startedAtMs is number
+        && data.lastActiveAtMs is number
+        && data.elapsedSeconds is number && data.elapsedSeconds >= 0
+        && data.currentQuestionId is number && data.currentQuestionId >= 1
+        && data.answeredCount is number && data.answeredCount >= 0
+        && data.totalMC is number && data.totalMC >= 1 && data.totalMC <= 100
+        && data.multipleChoiceAnswers is map && data.multipleChoiceAnswers.size() <= 100
+        && (!('essayAnswers' in data) || (data.essayAnswers is map && data.essayAnswers.size() <= 20))
+        && data.tabSwitchCount is number && data.tabSwitchCount >= 0
+        && data.isTabFocused is bool
+        && data.violationLogs is list && data.violationLogs.size() <= 25
+        && data.status in ['in_progress', 'submitted'];
+    }
+
     match /exam_submissions/{submissionId} {
       allow read, write: if true;
     }
+
+    match /live_exam_sessions/{sessionId} {
+      allow list: if true;
+      allow get: if isValidId(sessionId);
+      allow create: if isValidId(sessionId) && isValidLiveSession(request.resource.data);
+      allow update: if isValidId(sessionId) && isValidLiveSession(request.resource.data);
+      allow delete: if isValidId(sessionId);
+    }
+
     match /test/{docId} {
       allow read, write: if true;
     }

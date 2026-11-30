@@ -24,12 +24,59 @@
         "createdAt": { "type": "number" }
       },
       "required": ["grade", "studentName", "studentClass", "submittedAt", "correctCount", "totalMC", "mcScoreOn10", "status"]
+    },
+    "LiveExamSession": {
+      "title": "Live Exam Session",
+      "description": "Real-time student exam progress and tab-focus monitoring state for teacher live view",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 100, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "grade": { "type": "number", "enum": [6, 7, 8, 9] },
+        "studentName": { "type": "string", "maxLength": 120 },
+        "nickname": { "type": "string", "maxLength": 80 },
+        "studentClass": { "type": "string", "maxLength": 40 },
+        "startedAt": { "type": "string", "maxLength": 60 },
+        "startedAtMs": { "type": "number" },
+        "lastActiveAtMs": { "type": "number" },
+        "elapsedSeconds": { "type": "number" },
+        "currentQuestionId": { "type": "number" },
+        "answeredCount": { "type": "number" },
+        "totalMC": { "type": "number" },
+        "multipleChoiceAnswers": { "type": "object" },
+        "essayAnswers": { "type": "object" },
+        "tabSwitchCount": { "type": "number" },
+        "isTabFocused": { "type": "boolean" },
+        "violationLogs": { "type": "array" },
+        "status": { "type": "string", "enum": ["in_progress", "submitted"] }
+      },
+      "required": [
+        "id",
+        "grade",
+        "studentName",
+        "studentClass",
+        "startedAt",
+        "startedAtMs",
+        "lastActiveAtMs",
+        "elapsedSeconds",
+        "currentQuestionId",
+        "answeredCount",
+        "totalMC",
+        "multipleChoiceAnswers",
+        "tabSwitchCount",
+        "isTabFocused",
+        "violationLogs",
+        "status"
+      ]
     }
   },
   "firestore": {
     "/exam_submissions/{submissionId}": {
       "schema": "StudentSubmission",
       "description": "Collection of student exam submissions for live syncing across all devices"
+    },
+    "/live_exam_sessions/{sessionId}": {
+      "schema": "LiveExamSession",
+      "description": "Live in-progress student exam monitoring sessions streamed to the Teacher Desk"
     }
   }
 }

@@ -1,8 +1,10 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { GradeLevel } from '../types/curriculum';
 import {
   ALL_GRADE_EXAMS,
   StudentSubmission,
+  LiveExamSession,
+  TabViolationEvent,
   TEACHER_EXAM_PASS,
   TEACHER_PASSWORDS,
   isTeacherPasswordValid,
@@ -36,6 +38,9 @@ import {
   ChevronUp,
   Table,
   Trophy,
+  Monitor,
+  ShieldAlert,
+  ShieldCheck,
 } from 'lucide-react';
 import { playLaserChirp, playSuccessChirp, playCyberBeep } from '../utils/audio';
 import {
@@ -43,8 +48,11 @@ import {
   subscribeToSubmissions,
   updateSubmissionInCloud,
   deleteSubmissionFromCloud,
+  startOrUpdateLiveSession,
+  subscribeToLiveSessions,
 } from '../services/firebase';
 import { VisitorLeaderboardView } from './VisitorLeaderboardView';
+import { LiveExamMonitorView } from './LiveExamMonitorView';
 
 interface THCSExamViewProps {
   initialGrade?: GradeLevel;
@@ -105,6 +113,112 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
   // Live Cloud Connection State
   const [isCloudConnected, setIsCloudConnected] = useState(true);
 
+  // Live Exam Monitoring State (Student side)
+  const [liveSessionId, setLiveSessionId] = useState<string | null>(null);
+  const [liveStartedAtStr, setLiveStartedAtStr] = useState<string>('');
+  const [liveStartedAtMs, setLiveStartedAtMs] = useState<number>(0);
+  const [currentQuestionId, setCurrentQuestionId] = useState<number>(1);
+  const [tabSwitchCount, setTabSwitchCount] = useState<number>(0);
+  const [isTabFocused, setIsTabFocused] = useState<boolean>(true);
+  const [violationLogs, setViolationLogs] = useState<TabViolationEvent[]>([]);
+  const [tabAlertBanner, setTabAlertBanner] = useState<string | null>(null);
+
+  // Live Exam Monitoring State (Teacher side)
+  const [teacherSubTab, setTeacherSubTab] = useState<'monitor' | 'submissions'>('monitor');
+  const [liveSessions, setLiveSessions] = useState<LiveExamSession[]>([]);
+
+  // Refs for low-overhead, stale-free live sync
+  const lastSyncAtMsRef = useRef<number>(0);
+  const isAwayRef = useRef<boolean>(false);
+  const awayStartMsRef = useRef<number>(0);
+  const isSubmittingPromptRef = useRef<boolean>(false);
+  const debounceSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const latestLiveStateRef = useRef({
+    liveSessionId,
+    selectedGrade,
+    studentName,
+    studentNickname,
+    studentClass,
+    liveStartedAtStr,
+    liveStartedAtMs,
+    elapsedSeconds,
+    currentQuestionId,
+    mcAnswers,
+    essayAnswers,
+    totalMC: currentExam.multipleChoice.length,
+    tabSwitchCount,
+    isTabFocused,
+    violationLogs,
+    examStarted,
+    submittedResult,
+  });
+
+  latestLiveStateRef.current = {
+    liveSessionId,
+    selectedGrade,
+    studentName,
+    studentNickname,
+    studentClass,
+    liveStartedAtStr,
+    liveStartedAtMs,
+    elapsedSeconds,
+    currentQuestionId,
+    mcAnswers,
+    essayAnswers,
+    totalMC: currentExam.multipleChoice.length,
+    tabSwitchCount,
+    isTabFocused,
+    violationLogs,
+    examStarted,
+    submittedResult,
+  };
+
+  const pushLiveSessionSnapshot = (override?: Partial<LiveExamSession>) => {
+    const s = latestLiveStateRef.current;
+    const sessionId = override?.id ?? s.liveSessionId;
+    if (!sessionId) return;
+
+    const answers = override?.multipleChoiceAnswers ?? s.mcAnswers;
+    const payload: LiveExamSession = {
+      id: sessionId,
+      grade: override?.grade ?? s.selectedGrade,
+      studentName: (override?.studentName ?? s.studentName).trim() || 'Học sinh',
+      nickname: (override?.nickname ?? s.studentNickname).trim() || 'cute student',
+      studentClass: override?.studentClass ?? s.studentClass,
+      startedAt: override?.startedAt ?? s.liveStartedAtStr,
+      startedAtMs: override?.startedAtMs ?? s.liveStartedAtMs,
+      lastActiveAtMs: Date.now(),
+      elapsedSeconds: override?.elapsedSeconds ?? s.elapsedSeconds,
+      currentQuestionId: override?.currentQuestionId ?? s.currentQuestionId,
+      answeredCount: Object.keys(answers).length,
+      totalMC: override?.totalMC ?? s.totalMC,
+      multipleChoiceAnswers: answers,
+      essayAnswers: override?.essayAnswers ?? s.essayAnswers,
+      tabSwitchCount: override?.tabSwitchCount ?? s.tabSwitchCount,
+      isTabFocused: override?.isTabFocused ?? s.isTabFocused,
+      violationLogs: override?.violationLogs ?? s.violationLogs,
+      status: override?.status ?? 'in_progress',
+    };
+
+    lastSyncAtMsRef.current = Date.now();
+    startOrUpdateLiveSession(payload).catch((err) => {
+      console.warn('[LiveMonitor] Sync pending:', err);
+    });
+  };
+
+  const scheduleDebouncedLiveSync = () => {
+    if (debounceSyncTimerRef.current) {
+      clearTimeout(debounceSyncTimerRef.current);
+    }
+    debounceSyncTimerRef.current = setTimeout(() => {
+      const s = latestLiveStateRef.current;
+      if (s.examStarted && !s.submittedResult && s.liveSessionId) {
+        pushLiveSessionSnapshot();
+      }
+    }, 1000);
+  };
+
   // Update default student class when grade changes
   useEffect(() => {
     if (!examStarted) {
@@ -148,18 +262,123 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
     };
   }, []);
 
-  // Timer for student exam
+  // Teacher-only subscription to live exam monitoring sessions
+  useEffect(() => {
+    if (!isTeacherAuthenticated) {
+      setLiveSessions([]);
+      return;
+    }
+    const unsubLive = subscribeToLiveSessions(
+      (sessions) => {
+        setLiveSessions(sessions);
+      },
+      (err) => {
+        console.warn('Live monitor subscription warning:', err);
+      }
+    );
+    return () => {
+      unsubLive();
+    };
+  }, [isTeacherAuthenticated]);
+
+  // Timer + 10s lightweight heartbeat for live exam monitoring
   useEffect(() => {
     let interval: any = null;
     if (examStarted && !submittedResult) {
       interval = setInterval(() => {
         setElapsedSeconds((prev) => prev + 1);
+        const s = latestLiveStateRef.current;
+        if (s.liveSessionId && Date.now() - lastSyncAtMsRef.current >= 9000) {
+          pushLiveSessionSnapshot({ elapsedSeconds: s.elapsedSeconds + 1 });
+        }
       }, 1000);
     }
     return () => {
       if (interval) clearInterval(interval);
     };
   }, [examStarted, submittedResult]);
+
+  // Anti-cheat: detect tab switching / window blur while student is taking exam
+  useEffect(() => {
+    if (!examStarted || submittedResult || !liveSessionId) return;
+
+    const handleAway = (type: 'tab_switch' | 'window_blur') => {
+      if (isSubmittingPromptRef.current || isAwayRef.current) return;
+      isAwayRef.current = true;
+      awayStartMsRef.current = Date.now();
+
+      const s = latestLiveStateRef.current;
+      const nextCount = s.tabSwitchCount + 1;
+      const newLog: TabViolationEvent = {
+        time: new Date().toLocaleTimeString('vi-VN'),
+        type,
+      };
+      const nextLogs = [...s.violationLogs, newLog].slice(-20);
+
+      setTabSwitchCount(nextCount);
+      setIsTabFocused(false);
+      setViolationLogs(nextLogs);
+
+      pushLiveSessionSnapshot({
+        tabSwitchCount: nextCount,
+        isTabFocused: false,
+        violationLogs: nextLogs,
+      });
+    };
+
+    const handleReturn = () => {
+      if (!isAwayRef.current) return;
+      if (document.visibilityState !== 'visible') return;
+      isAwayRef.current = false;
+
+      const awaySec = Math.max(
+        1,
+        Math.round((Date.now() - awayStartMsRef.current) / 1000)
+      );
+      const s = latestLiveStateRef.current;
+      const updatedLogs = s.violationLogs.map((log, idx) =>
+        idx === s.violationLogs.length - 1 ? { ...log, durationSec: awaySec } : log
+      );
+
+      setIsTabFocused(true);
+      setViolationLogs(updatedLogs);
+      setTabAlertBanner(
+        `Hệ thống vừa ghi nhận em rời khỏi màn hình làm bài (${awaySec} giây) — Lần ${s.tabSwitchCount}. Giáo viên đang giám sát trực tiếp!`
+      );
+      playCyberBeep(340, 'sawtooth', 0.08);
+
+      pushLiveSessionSnapshot({
+        isTabFocused: true,
+        violationLogs: updatedLogs,
+      });
+    };
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        handleAway('tab_switch');
+      } else {
+        handleReturn();
+      }
+    };
+
+    const onWindowBlur = () => {
+      handleAway('window_blur');
+    };
+
+    const onWindowFocus = () => {
+      handleReturn();
+    };
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('blur', onWindowBlur);
+    window.addEventListener('focus', onWindowFocus);
+
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('blur', onWindowBlur);
+      window.removeEventListener('focus', onWindowFocus);
+    };
+  }, [examStarted, submittedResult, liveSessionId]);
 
   const formatTime = (secs: number) => {
     const mins = Math.floor(secs / 60);
@@ -182,11 +401,24 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
 
   // Student switch grade before starting
   const handleSelectGradeTab = (grade: GradeLevel) => {
-    if (examStarted) {
-      if (!window.confirm('Em đang trong bài thi. Đổi khối lớp sẽ làm mới bài làm của em?')) {
+    if (examStarted && !submittedResult) {
+      isSubmittingPromptRef.current = true;
+      const ok = window.confirm('Em đang trong bài thi. Đổi khối lớp sẽ làm mới bài làm của em?');
+      isSubmittingPromptRef.current = false;
+      if (!ok) {
         return;
       }
     }
+    if (debounceSyncTimerRef.current) {
+      clearTimeout(debounceSyncTimerRef.current);
+    }
+    isAwayRef.current = false;
+    setLiveSessionId(null);
+    setTabSwitchCount(0);
+    setIsTabFocused(true);
+    setViolationLogs([]);
+    setTabAlertBanner(null);
+
     playCyberBeep(600 + grade * 50, 'sine', 0.04);
     setSelectedGrade(grade);
     onSelectGrade?.(grade);
@@ -205,15 +437,50 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
       return;
     }
     playSuccessChirp();
-    setExamStarted(true);
-    setElapsedSeconds(0);
-    setMcAnswers({});
+    const nowMs = Date.now();
+    const startedStr = new Date().toLocaleTimeString('vi-VN');
+    const newLiveId = `live_${nowMs}_${Math.random().toString(36).substring(2, 7)}`;
+
     const initEssay: Record<number, string> = {};
     currentExam.essay.forEach((q) => {
       initEssay[q.id] = '';
     });
+
+    isAwayRef.current = false;
+    setLiveSessionId(newLiveId);
+    setLiveStartedAtStr(startedStr);
+    setLiveStartedAtMs(nowMs);
+    setCurrentQuestionId(1);
+    setTabSwitchCount(0);
+    setIsTabFocused(true);
+    setViolationLogs([]);
+    setTabAlertBanner(null);
+
+    setExamStarted(true);
+    setElapsedSeconds(0);
+    setMcAnswers({});
     setEssayAnswers(initEssay);
     setSubmittedResult(null);
+
+    // Push initial live session immediately to teacher's monitor
+    pushLiveSessionSnapshot({
+      id: newLiveId,
+      grade: selectedGrade,
+      studentName: studentName.trim(),
+      nickname: studentNickname.trim() || 'cute student',
+      studentClass,
+      startedAt: startedStr,
+      startedAtMs: nowMs,
+      elapsedSeconds: 0,
+      currentQuestionId: 1,
+      multipleChoiceAnswers: {},
+      essayAnswers: initEssay,
+      totalMC: currentExam.multipleChoice.length,
+      tabSwitchCount: 0,
+      isTabFocused: true,
+      violationLogs: [],
+      status: 'in_progress',
+    });
   };
 
   // Student Submit Exam
@@ -232,8 +499,15 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
       confirmMsg += `\n⚠️ Tự luận: Em mới làm ${answeredEssayCount}/${totalEssay} câu (còn ${totalEssay - answeredEssayCount} câu tự luận chưa làm)!`;
     }
 
-    if (!window.confirm(confirmMsg)) {
+    isSubmittingPromptRef.current = true;
+    const confirmed = window.confirm(confirmMsg);
+    isSubmittingPromptRef.current = false;
+    if (!confirmed) {
       return;
+    }
+
+    if (debounceSyncTimerRef.current) {
+      clearTimeout(debounceSyncTimerRef.current);
     }
 
     // Calculate MC Score
@@ -263,6 +537,14 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
       ...(totalEssay === 0 ? { finalScore: mcScore10 } : {}),
       status: totalEssay === 0 ? 'graded' : 'submitted',
     };
+
+    // Mark live monitor session as submitted
+    if (liveSessionId) {
+      pushLiveSessionSnapshot({
+        status: 'submitted',
+        isTabFocused: true,
+      });
+    }
 
     // Save to Cloud Firestore & LocalStorage for multi-device sync
     saveSubmissionToCloud(newSubmission)
@@ -695,7 +977,7 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
               <div className="space-y-6">
                 {/* Floating Exam Info Bar */}
                 <div className="sticky top-16 z-30 p-3 sm:p-4 rounded-2xl bg-slate-950/95 backdrop-blur-md border border-cyan-500/50 shadow-[0_0_25px_rgba(6,182,212,0.25)] flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                     <span className="font-cyber font-bold text-sm text-cyan-300">
                       Lớp {selectedGrade} · Thí sinh: {studentName}{' '}
                       <span className="text-amber-300 font-normal font-mono text-xs">
@@ -708,6 +990,25 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                       <Clock className="w-3.5 h-3.5 animate-pulse" />
                       <span>{formatTime(elapsedSeconds)}</span>
                     </div>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-cyber font-bold border flex items-center gap-1 ${
+                        tabSwitchCount > 0
+                          ? 'bg-rose-950/90 text-rose-300 border-rose-500/70'
+                          : 'bg-emerald-950/80 text-emerald-300 border-emerald-600/70'
+                      }`}
+                    >
+                      {tabSwitchCount > 0 ? (
+                        <>
+                          <ShieldAlert className="w-3 h-3 text-rose-400" />
+                          <span>Rời màn hình: {tabSwitchCount} lần</span>
+                        </>
+                      ) : (
+                        <>
+                          <ShieldCheck className="w-3 h-3 text-emerald-400" />
+                          <span>Đang giám sát trực tiếp</span>
+                        </>
+                      )}
+                    </span>
                   </div>
 
                   <div className="flex items-center gap-3">
@@ -741,6 +1042,23 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                   </div>
                 </div>
 
+                {/* Anti-cheat Tab Switch Warning Banner */}
+                {tabAlertBanner && (
+                  <div className="p-3.5 rounded-2xl bg-rose-950/85 border border-rose-500 text-rose-100 text-xs sm:text-sm flex items-center justify-between gap-3 shadow-[0_0_20px_rgba(244,63,94,0.3)] animate-fadeIn">
+                    <div className="flex items-center gap-2.5">
+                      <ShieldAlert className="w-5 h-5 text-rose-400 shrink-0" />
+                      <span className="font-sans leading-snug">{tabAlertBanner}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setTabAlertBanner(null)}
+                      className="p-1 rounded-lg hover:bg-rose-900/70 text-rose-300 shrink-0 cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
+
                 {/* Quick Navigation Numbers */}
                 <div className="p-4 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-3">
                   <div>
@@ -754,6 +1072,11 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                           <a
                             key={q.id}
                             href={`#question-${q.id}`}
+                            onClick={() => {
+                              setCurrentQuestionId(q.id);
+                              latestLiveStateRef.current.currentQuestionId = q.id;
+                              scheduleDebouncedLiveSync();
+                            }}
                             className={`w-7 h-7 rounded-lg text-xs font-mono flex items-center justify-center transition-all ${
                               isAnswered
                                 ? 'bg-cyan-950 text-cyan-300 border border-cyan-500/80 font-bold'
@@ -842,10 +1165,15 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                                   type="button"
                                   onClick={() => {
                                     playCyberBeep(700, 'sine', 0.02);
-                                    setMcAnswers((prev) => ({
-                                      ...prev,
+                                    const updatedAnswers = {
+                                      ...mcAnswers,
                                       [q.id]: opt.key,
-                                    }));
+                                    };
+                                    setMcAnswers(updatedAnswers);
+                                    setCurrentQuestionId(q.id);
+                                    latestLiveStateRef.current.mcAnswers = updatedAnswers;
+                                    latestLiveStateRef.current.currentQuestionId = q.id;
+                                    scheduleDebouncedLiveSync();
                                   }}
                                   className={`p-3 rounded-xl text-left text-xs sm:text-sm font-sans flex items-start gap-2.5 transition-all cursor-pointer ${
                                     isChecked
@@ -1095,10 +1423,20 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                     <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
                       <button
                         onClick={() => {
+                          if (debounceSyncTimerRef.current) {
+                            clearTimeout(debounceSyncTimerRef.current);
+                          }
+                          isAwayRef.current = false;
+                          setLiveSessionId(null);
+                          setTabSwitchCount(0);
+                          setIsTabFocused(true);
+                          setViolationLogs([]);
+                          setTabAlertBanner(null);
                           setExamStarted(false);
                           setSubmittedResult(null);
                           setMcAnswers({});
                           setEssayAnswers({});
+                          setElapsedSeconds(0);
                         }}
                         className="px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-cyber font-bold text-xs shadow-[0_0_15px_rgba(6,182,212,0.4)] transition-all cursor-pointer inline-flex items-center gap-2"
                       >
@@ -1558,7 +1896,7 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                         <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
                       </div>
                       <p className="text-[11px] text-slate-300 mt-0.5">
-                        Tất cả bài thi học sinh nộp từ mọi máy tính, máy tính bảng và điện thoại đều tự động đẩy về đây tức thì theo thời gian thực!
+                        Giám sát trực tiếp màn hình học sinh đang làm bài &amp; tự động nhận bài nộp theo thời gian thực!
                       </p>
                     </div>
                   </div>
@@ -1571,6 +1909,89 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                   </div>
                 </div>
 
+                {/* Teacher Workspace Sub-Tabs: Live Monitor vs Submitted Grading */}
+                {(() => {
+                  const activeLiveCount = liveSessions.filter(
+                    (s) => s.status === 'in_progress' && Date.now() - s.lastActiveAtMs <= 35000
+                  ).length;
+                  const awayLiveCount = liveSessions.filter(
+                    (s) =>
+                      s.status === 'in_progress' &&
+                      Date.now() - s.lastActiveAtMs <= 35000 &&
+                      !s.isTabFocused
+                  ).length;
+
+                  return (
+                    <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-slate-900/90 border border-slate-800">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playCyberBeep(650, 'sine', 0.03);
+                          setTeacherSubTab('monitor');
+                        }}
+                        className={`flex-1 sm:flex-initial px-4 py-2.5 rounded-xl text-xs font-cyber tracking-wider transition-all cursor-pointer flex items-center justify-center gap-2 ${
+                          teacherSubTab === 'monitor'
+                            ? 'bg-gradient-to-r from-cyan-500 to-emerald-400 text-slate-950 font-bold shadow-[0_0_15px_rgba(6,182,212,0.4)]'
+                            : 'text-slate-300 hover:bg-slate-800/80'
+                        }`}
+                      >
+                        <Monitor className="w-4 h-4" />
+                        <span>Giám sát màn hình trực tiếp</span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
+                            teacherSubTab === 'monitor'
+                              ? 'bg-slate-950/20 text-slate-950'
+                              : 'bg-cyan-950 text-cyan-300 border border-cyan-700'
+                          }`}
+                        >
+                          {activeLiveCount} đang thi
+                        </span>
+                        {awayLiveCount > 0 && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-rose-500 text-slate-950 animate-pulse">
+                            🚨 {awayLiveCount} rời màn hình
+                          </span>
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playCyberBeep(700, 'sine', 0.03);
+                          setTeacherSubTab('submissions');
+                        }}
+                        className={`flex-1 sm:flex-initial px-4 py-2.5 rounded-xl text-xs font-cyber tracking-wider transition-all cursor-pointer flex items-center justify-center gap-2 ${
+                          teacherSubTab === 'submissions'
+                            ? 'bg-purple-500 text-slate-950 font-bold shadow-[0_0_15px_rgba(168,85,247,0.4)]'
+                            : 'text-slate-300 hover:bg-slate-800/80'
+                        }`}
+                      >
+                        <Table className="w-4 h-4" />
+                        <span>Danh sách bài đã nộp &amp; Chấm điểm</span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
+                            teacherSubTab === 'submissions'
+                              ? 'bg-slate-950/20 text-slate-950'
+                              : 'bg-purple-950 text-purple-300 border border-purple-700'
+                          }`}
+                        >
+                          {submissions.length} bài
+                        </span>
+                      </button>
+                    </div>
+                  );
+                })()}
+
+                {/* SUBTAB 1: LIVE SCREEN MONITOR */}
+                {teacherSubTab === 'monitor' && (
+                  <LiveExamMonitorView
+                    sessions={liveSessions}
+                    isCloudConnected={isCloudConnected}
+                  />
+                )}
+
+                {/* SUBTAB 2: SUBMITTED EXAMS & GRADING */}
+                {teacherSubTab === 'submissions' && (
+                  <div className="space-y-6">
                 {/* Stats & Action Toolbar for All 4 Grades */}
                 <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
                   <div className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800">
@@ -2549,6 +2970,8 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                         </button>
                       </div>
                     </div>
+                  </div>
+                )}
                   </div>
                 )}
               </div>
