@@ -958,10 +958,10 @@ export const GRADE_8_EXAM: GradeExamSet = {
     },
     {
       id: 21,
-      question: 'Trong bộ truyền động xích, bộ phận nào trực tiếp truyền chuyển động?',
+      question: 'Trong bộ truyền động xích, những bộ phận nào phối hợp với nhau để truyền chuyển động?',
       options: [
-        { key: 'A', text: 'Dây đai.' },
-        { key: 'B', text: 'Bánh ma sát.' },
+        { key: 'A', text: 'Dây đai và bánh đai.' },
+        { key: 'B', text: 'Hai bánh ma sát.' },
         { key: 'C', text: 'Xích và đĩa xích.' },
         { key: 'D', text: 'Trục vít và bánh vít.' },
       ],
