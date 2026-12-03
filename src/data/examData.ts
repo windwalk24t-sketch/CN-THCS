@@ -1289,7 +1289,7 @@ export const GRADE_9_EXAM: GradeExamSet = {
     },
     {
       id: 25,
-      question: 'Một vấn đề cơ bản của thị trường lao động Việt Nam hiện nay là gì?',
+      question: 'Vấn đề cơ bản của thị trường lao động Việt Nam hiện nay là gì?',
       options: [
         { key: 'A', text: 'Chất lượng lao động luôn ở mức cao.' },
         { key: 'B', text: 'Nhu cầu tuyển dụng không thay đổi.' },
