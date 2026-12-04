@@ -93,7 +93,6 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
 
   // Submitted result state for student
   const [submittedResult, setSubmittedResult] = useState<StudentSubmission | null>(null);
-  const [studentReviewTab, setStudentReviewTab] = useState<'all' | 'mc' | 'essay' | 'wrong'>('all');
 
   // Teacher State
   const [isTeacherAuthenticated, setIsTeacherAuthenticated] = useState(false);
@@ -559,7 +558,6 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
 
     playLaserChirp();
     setSubmittedResult(newSubmission);
-    setStudentReviewTab('all');
   };
 
   // Teacher Authentication
@@ -962,7 +960,7 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                     {currentExam.essay.length > 0 && (
                       <p>• Tự luận: Trình bày câu trả lời ngắn gọn, rõ ý vào từng khung.</p>
                     )}
-                    <p>• Sau khi nộp, hệ thống tự động chấm điểm hệ 10, hiển thị đáp án đúng/sai từng câu và gửi kết quả về Bàn giáo viên TỔ STEM FSCBN.</p>
+                    <p>• Sau khi nộp, hệ thống tự động chấm điểm hệ 10, thông báo tổng số câu đúng/sai và gửi kết quả về Bàn giáo viên TỔ STEM FSCBN.</p>
                   </div>
 
                   <button
@@ -1316,13 +1314,6 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                   ? 'text-cyan-400 border-cyan-500/60 bg-cyan-950/30'
                   : 'text-amber-400 border-amber-500/60 bg-amber-950/30';
 
-              const displayedMCQuestions =
-                studentReviewTab === 'wrong'
-                  ? currentExam.multipleChoice.filter(
-                      (q) => submittedResult.multipleChoiceAnswers[q.id] !== q.correctAnswer
-                    )
-                  : currentExam.multipleChoice;
-
               return (
                 <div className="space-y-6 animate-fadeIn">
                   {/* Result Hero Banner */}
@@ -1356,21 +1347,33 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                       </p>
                     </div>
 
-                    {/* Score Badges */}
-                    <div className={`grid grid-cols-1 ${currentExam.essay.length > 0 ? 'sm:grid-cols-4' : 'sm:grid-cols-3'} gap-3 py-2 max-w-3xl mx-auto`}>
-                      <div className="p-3.5 rounded-2xl bg-slate-900/90 border border-cyan-500/60 shadow-[0_0_15px_rgba(6,182,212,0.2)]">
-                        <div className="text-[10px] font-cyber text-slate-400 uppercase">
-                          KẾT QUẢ TRẮC NGHIỆM
+                    {/* Score Badges: Only Correct Count, Wrong Count, Score & Rating */}
+                    <div className={`grid grid-cols-2 ${currentExam.essay.length > 0 ? 'sm:grid-cols-5' : 'sm:grid-cols-4'} gap-3 py-2 max-w-4xl mx-auto`}>
+                      <div className="p-3.5 rounded-2xl bg-emerald-950/35 border border-emerald-500/60 shadow-[0_0_15px_rgba(16,185,129,0.2)]">
+                        <div className="text-[10px] font-cyber text-emerald-300 uppercase">
+                          SỐ CÂU ĐÚNG
                         </div>
-                        <div className="text-xl sm:text-2xl font-cyber font-bold text-cyan-300 mt-0.5">
-                          {submittedResult.correctCount} / {submittedResult.totalMC} CÂU
+                        <div className="text-xl sm:text-2xl font-cyber font-bold text-emerald-300 mt-0.5">
+                          {submittedResult.correctCount} / {submittedResult.totalMC}
                         </div>
-                        <div className="text-[10px] font-mono text-cyan-400 mt-0.5">
-                          Đúng {Math.round((submittedResult.correctCount / submittedResult.totalMC) * 100)}%
+                        <div className="text-[10px] font-mono text-emerald-400 mt-0.5">
+                          Đạt {Math.round((submittedResult.correctCount / submittedResult.totalMC) * 100)}%
                         </div>
                       </div>
 
-                      <div className={`p-3.5 rounded-2xl border shadow-[0_0_15px_rgba(16,185,129,0.2)] ${mcScoreBadgeColor}`}>
+                      <div className="p-3.5 rounded-2xl bg-rose-950/35 border border-rose-500/60 shadow-[0_0_15px_rgba(244,63,94,0.18)]">
+                        <div className="text-[10px] font-cyber text-rose-300 uppercase">
+                          SỐ CÂU SAI
+                        </div>
+                        <div className="text-xl sm:text-2xl font-cyber font-bold text-rose-300 mt-0.5">
+                          {wrongCount} / {submittedResult.totalMC}
+                        </div>
+                        <div className="text-[10px] font-mono text-rose-400 mt-0.5">
+                          {wrongCount === 0 ? 'Không sai câu nào!' : 'Cần ôn tập thêm'}
+                        </div>
+                      </div>
+
+                      <div className={`p-3.5 rounded-2xl border shadow-[0_0_15px_rgba(6,182,212,0.2)] ${mcScoreBadgeColor}`}>
                         <div className="text-[10px] font-cyber text-slate-400 uppercase">
                           ĐIỂM ÔN THI CUỐI KÌ
                         </div>
@@ -1396,7 +1399,7 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                         </div>
                       )}
 
-                      <div className="p-3.5 rounded-2xl bg-slate-900/90 border border-amber-500/60 shadow-[0_0_15px_rgba(245,158,11,0.2)]">
+                      <div className="p-3.5 rounded-2xl bg-slate-900/90 border border-amber-500/60 shadow-[0_0_15px_rgba(245,158,11,0.2)] col-span-2 sm:col-span-1">
                         <div className="text-[10px] font-cyber text-slate-400 uppercase">
                           XẾP LOẠI NHANH
                         </div>
@@ -1404,26 +1407,24 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                           {ratingText}
                         </div>
                         <div className="text-[10px] font-mono text-slate-400 mt-0.5">
-                          {wrongCount === 0 ? 'Tuyệt đối 100%' : `Sai ${wrongCount} câu`}
+                          {wrongCount === 0 ? 'Tuyệt đối 100%' : `Đúng ${submittedResult.correctCount} · Sai ${wrongCount}`}
                         </div>
                       </div>
                     </div>
 
-                    <div className="p-4 rounded-xl bg-slate-900/80 border border-cyan-800/60 text-xs text-slate-300 max-w-2xl mx-auto leading-relaxed">
-                      {currentExam.essay.length > 0 ? (
-                        <p>
-                          📢 Bài làm phần tự luận của em đã được chuyển đến hệ thống của{' '}
-                          <strong className="text-cyan-300">TỔ STEM FSCBN</strong> để chấm điểm và nhận xét chi tiết.
-                          Em hãy đối chiếu bài làm với <strong>ĐÁP ÁN TRẮC NGHIỆM</strong> và{' '}
-                          <strong>GỢI Ý ĐÁP ÁN TỰ LUẬN</strong> chi tiết bên dưới để ôn tập và củng cố kiến thức!
-                        </p>
-                      ) : (
-                        <p>
-                          📢 Kết quả bài ôn thi cuối kì của em đã được ghi nhận lên hệ thống{' '}
-                          <strong className="text-cyan-300">TỔ STEM FSCBN</strong> và Bảng vinh danh.
-                          Em hãy xem lại <strong>ĐÁP ÁN CHI TIẾT TỪNG CÂU</strong> bên dưới để ôn tập thật chắc kiến thức trước kì thi!
-                        </p>
-                      )}
+                    <div className="p-4 rounded-xl bg-slate-900/80 border border-cyan-800/60 text-xs text-slate-300 max-w-2xl mx-auto leading-relaxed space-y-2">
+                      <p>
+                        📢 Kết quả bài ôn thi cuối kì của em đã được ghi nhận lên hệ thống{' '}
+                        <strong className="text-cyan-300">TỔ STEM FSCBN</strong> và Bảng vinh danh:{' '}
+                        <strong className="text-emerald-300">Đúng {submittedResult.correctCount} câu</strong> ·{' '}
+                        <strong className="text-rose-300">Sai {wrongCount} câu</strong> ({submittedResult.mcScoreOn10}/10 điểm).
+                      </p>
+                      <p className="text-amber-300/90 flex items-center justify-center gap-1.5 font-medium">
+                        <Lock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                        <span>
+                          Để đảm bảo công bằng và tránh sao chép đáp án, hệ thống chỉ hiển thị số câu đúng/sai, không hiển thị chi tiết câu nào đúng hay sai.
+                        </span>
+                      </p>
                     </div>
 
                     <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
@@ -1460,230 +1461,10 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                     </div>
                   </div>
 
-                  {/* Review Navigation Sub-Tabs */}
-                  <div className="p-3 rounded-2xl bg-slate-900/80 border border-slate-800 flex flex-wrap items-center justify-between gap-2.5">
-                    <div className="flex items-center gap-2 text-xs font-cyber text-slate-400">
-                      <Sparkles className="w-4 h-4 text-amber-400" />
-                      <span>CHẾ ĐỘ XEM ĐÁP ÁN &amp; GỢI Ý:</span>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <button
-                        onClick={() => setStudentReviewTab('all')}
-                        className={`px-3.5 py-1.5 rounded-xl text-xs font-cyber transition-all cursor-pointer flex items-center gap-1.5 ${
-                          studentReviewTab === 'all' || (currentExam.essay.length === 0 && studentReviewTab === 'mc')
-                            ? 'bg-cyan-950 text-cyan-300 border border-cyan-400 font-bold shadow-[0_0_10px_rgba(6,182,212,0.3)]'
-                            : 'bg-slate-950 text-slate-400 hover:text-slate-200 border border-slate-800'
-                        }`}
-                      >
-                        <FileText className="w-3.5 h-3.5" />
-                        <span>
-                          {currentExam.essay.length > 0
-                            ? 'Tất cả (Trắc nghiệm & Tự luận)'
-                            : `Tất cả đáp án (${submittedResult.totalMC} câu)`}
-                        </span>
-                      </button>
-
-                      {currentExam.essay.length > 0 && (
-                        <>
-                          <button
-                            onClick={() => setStudentReviewTab('mc')}
-                            className={`px-3.5 py-1.5 rounded-xl text-xs font-cyber transition-all cursor-pointer flex items-center gap-1.5 ${
-                              studentReviewTab === 'mc'
-                                ? 'bg-cyan-950 text-cyan-300 border border-cyan-400 font-bold shadow-[0_0_10px_rgba(6,182,212,0.3)]'
-                                : 'bg-slate-950 text-slate-400 hover:text-slate-200 border border-slate-800'
-                            }`}
-                          >
-                            <HelpCircle className="w-3.5 h-3.5 text-cyan-400" />
-                            <span>Đáp án Trắc nghiệm ({submittedResult.totalMC} câu)</span>
-                          </button>
-
-                          <button
-                            onClick={() => setStudentReviewTab('essay')}
-                            className={`px-3.5 py-1.5 rounded-xl text-xs font-cyber transition-all cursor-pointer flex items-center gap-1.5 ${
-                              studentReviewTab === 'essay'
-                                ? 'bg-purple-950 text-purple-300 border border-purple-400 font-bold shadow-[0_0_10px_rgba(168,85,247,0.3)]'
-                                : 'bg-slate-950 text-slate-400 hover:text-slate-200 border border-slate-800'
-                            }`}
-                          >
-                            <BookOpen className="w-3.5 h-3.5 text-purple-400" />
-                            <span>Gợi ý Tự luận ({currentExam.essay.length} câu)</span>
-                          </button>
-                        </>
-                      )}
-
-                      {wrongCount > 0 && (
-                        <button
-                          onClick={() => setStudentReviewTab('wrong')}
-                          className={`px-3.5 py-1.5 rounded-xl text-xs font-cyber transition-all cursor-pointer flex items-center gap-1.5 ${
-                            studentReviewTab === 'wrong'
-                              ? 'bg-rose-950 text-rose-300 border border-rose-400 font-bold shadow-[0_0_10px_rgba(244,63,94,0.3)]'
-                              : 'bg-slate-950 text-rose-400 hover:bg-rose-950/40 border border-rose-900/40'
-                          }`}
-                        >
-                          <XCircle className="w-3.5 h-3.5" />
-                          <span>Xem câu làm sai ({wrongCount} câu)</span>
-                        </button>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* ========================================================== */}
-                  {/* PART 1 REVIEW: MULTIPLE CHOICE QUESTIONS                  */}
-                  {/* ========================================================== */}
-                  {(studentReviewTab === 'all' ||
-                    studentReviewTab === 'mc' ||
-                    studentReviewTab === 'wrong') && (
-                    <div className="space-y-4">
-                      <div className="p-4 rounded-xl bg-gradient-to-r from-slate-950 via-cyan-950/40 to-slate-950 border border-cyan-800/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div>
-                          <h3 className="font-cyber font-bold text-sm sm:text-base text-cyan-300 flex items-center gap-2">
-                            <HelpCircle className="w-5 h-5 text-cyan-400" />
-                            ĐÁP ÁN CHI TIẾT PHẦN TRẮC NGHIỆM ({displayedMCQuestions.length} CÂU)
-                          </h3>
-                          <p className="text-xs text-slate-400 mt-0.5">
-                            {studentReviewTab === 'wrong'
-                              ? `Đang lọc danh sách ${displayedMCQuestions.length} câu em làm chưa đúng để rút kinh nghiệm.`
-                              : `Đối chiếu kết quả: Đúng ${submittedResult.correctCount} câu · Sai ${wrongCount} câu.`}
-                          </p>
-                        </div>
-
-                        {/* Legend */}
-                        <div className="flex flex-wrap items-center gap-3 text-[11px] font-cyber">
-                          <span className="flex items-center gap-1.5 text-emerald-400">
-                            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Đáp án đúng
-                          </span>
-                          <span className="flex items-center gap-1.5 text-rose-400">
-                            <span className="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Em chọn (Sai)
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="space-y-3.5">
-                        {displayedMCQuestions.map((q) => {
-                          const userChoice = submittedResult.multipleChoiceAnswers[q.id];
-                          const isCorrect = userChoice === q.correctAnswer;
-                          const hasAnswered = !!userChoice;
-                          const correctOptObj = q.options.find((o) => o.key === q.correctAnswer);
-
-                          return (
-                            <div
-                              key={q.id}
-                              className={`p-4 sm:p-5 rounded-2xl border transition-all ${
-                                isCorrect
-                                  ? 'bg-emerald-950/15 border-emerald-500/40'
-                                  : 'bg-rose-950/20 border-rose-500/50 shadow-[0_0_15px_rgba(244,63,94,0.1)]'
-                              }`}
-                            >
-                              <div className="flex items-start justify-between gap-3 mb-3">
-                                <div className="font-semibold text-slate-100 flex items-start gap-2.5 text-sm sm:text-base">
-                                  <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 font-mono text-cyan-400 font-bold shrink-0 text-xs">
-                                    Câu {q.id}
-                                  </span>
-                                  <span className="leading-snug">{q.question}</span>
-                                </div>
-
-                                <div className="shrink-0">
-                                  {isCorrect ? (
-                                    <span className="px-3 py-1 rounded-full text-xs font-cyber font-bold bg-emerald-950 text-emerald-300 border border-emerald-700 flex items-center gap-1">
-                                      <Check className="w-3.5 h-3.5" /> ĐÚNG (+{(10 / submittedResult.totalMC).toFixed(2)}đ)
-                                    </span>
-                                  ) : hasAnswered ? (
-                                    <span className="px-3 py-1 rounded-full text-xs font-cyber font-bold bg-rose-950 text-rose-300 border border-rose-700 flex items-center gap-1">
-                                      <X className="w-3.5 h-3.5" /> CHƯA ĐÚNG (0đ)
-                                    </span>
-                                  ) : (
-                                    <span className="px-3 py-1 rounded-full text-xs font-cyber font-bold bg-amber-950 text-amber-300 border border-amber-700 flex items-center gap-1">
-                                      <AlertCircle className="w-3.5 h-3.5" /> CHƯA CHỌN (0đ)
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-
-                              {/* 4 Options */}
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs sm:text-sm font-sans">
-                                {q.options.map((opt) => {
-                                  const isUserPick = userChoice === opt.key;
-                                  const isCorrectAnswer = q.correctAnswer === opt.key;
-
-                                  let optStyles = 'bg-slate-950/60 text-slate-400 border-slate-800/80';
-                                  if (isCorrectAnswer) {
-                                    optStyles =
-                                      'bg-emerald-950/80 text-emerald-100 border-emerald-500/80 font-medium shadow-[0_0_12px_rgba(16,185,129,0.25)]';
-                                  } else if (isUserPick && !isCorrect) {
-                                    optStyles =
-                                      'bg-rose-950/80 text-rose-100 border-rose-500/80 font-medium shadow-[0_0_12px_rgba(244,63,94,0.25)]';
-                                  }
-
-                                  return (
-                                    <div
-                                      key={opt.key}
-                                      className={`p-3 rounded-xl border flex items-start gap-2.5 transition-all ${optStyles}`}
-                                    >
-                                      <span
-                                        className={`w-5 h-5 rounded-full flex items-center justify-center font-mono text-xs font-bold shrink-0 mt-0.5 ${
-                                          isCorrectAnswer
-                                            ? 'bg-emerald-400 text-slate-950'
-                                            : isUserPick
-                                            ? 'bg-rose-500 text-slate-950'
-                                            : 'bg-slate-800 text-slate-400'
-                                        }`}
-                                      >
-                                        {opt.key}
-                                      </span>
-
-                                      <div className="flex-1 leading-relaxed">
-                                        <span>{opt.text}</span>
-                                      </div>
-
-                                      {/* Badges on the right */}
-                                      {isCorrectAnswer && (
-                                        <span className="shrink-0 px-2 py-0.5 rounded text-[10px] font-cyber font-bold bg-emerald-900 text-emerald-200 border border-emerald-600">
-                                          ✓ Đáp án đúng
-                                        </span>
-                                      )}
-                                      {!isCorrect && isUserPick && (
-                                        <span className="shrink-0 px-2 py-0.5 rounded text-[10px] font-cyber font-bold bg-rose-900 text-rose-200 border border-rose-600">
-                                          ✗ Em đã chọn
-                                        </span>
-                                      )}
-                                    </div>
-                                  );
-                                })}
-                              </div>
-
-                              {/* Question Summary Review Bar */}
-                              <div className="mt-3 pt-2.5 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs">
-                                {!isCorrect ? (
-                                  <div className="text-amber-300 font-sans flex items-center gap-1.5">
-                                    <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
-                                    <span>
-                                      <strong>Ghi nhớ:</strong> Em chọn{' '}
-                                      <span className="font-mono font-bold text-rose-300">[{userChoice || 'Chưa chọn'}]</span>,{' '}
-                                      đáp án chuẩn là{' '}
-                                      <span className="font-mono font-bold text-emerald-300">
-                                        [{q.correctAnswer}] {correctOptObj?.text}
-                                      </span>
-                                    </span>
-                                  </div>
-                                ) : (
-                                  <div className="text-emerald-400 font-sans flex items-center gap-1.5">
-                                    <Check className="w-4 h-4 shrink-0" />
-                                    <span>Xuất sắc! Em đã chọn chính xác đáp án [{q.correctAnswer}].</span>
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-
                   {/* ========================================================== */}
                   {/* PART 2 REVIEW: ESSAY QUESTIONS & SUGGESTED ANSWERS        */}
                   {/* ========================================================== */}
-                  {currentExam.essay.length > 0 && (studentReviewTab === 'all' || studentReviewTab === 'essay') && (
+                  {currentExam.essay.length > 0 && (
                     <div className="space-y-4 pt-2">
                       <div className="p-4 rounded-xl bg-gradient-to-r from-purple-950/60 via-slate-950 to-purple-950/60 border border-purple-500/50 shadow-[0_0_20px_rgba(168,85,247,0.2)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>

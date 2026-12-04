@@ -31,6 +31,7 @@ import {
   Users,
   ChevronDown,
   Info,
+  Lock,
 } from 'lucide-react';
 import { playLaserChirp, playCyberBeep } from '../utils/audio';
 
@@ -54,7 +55,6 @@ export const VisitorLeaderboardView: React.FC<VisitorLeaderboardViewProps> = ({
 
   // Selected Submission for Read-Only Modal
   const [viewingSubmission, setViewingSubmission] = useState<StudentSubmission | null>(null);
-  const [modalMCFilter, setModalMCFilter] = useState<'all' | 'wrong' | 'correct'>('all');
 
   // Available classes: ensuring full A1 to A5 (and 11D1, 11D2 for grade 11)
   const visitorClassOptions = useMemo(() => {
@@ -686,7 +686,6 @@ export const VisitorLeaderboardView: React.FC<VisitorLeaderboardViewProps> = ({
                           onClick={() => {
                             playLaserChirp();
                             setViewingSubmission(sub);
-                            setModalMCFilter('all');
                           }}
                           className="px-3 py-1.5 rounded-xl bg-slate-950 hover:bg-cyan-950 text-cyan-300 border border-cyan-800/80 hover:border-cyan-400 text-xs font-cyber font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer shadow-sm hover:shadow-[0_0_10px_rgba(6,182,212,0.3)]"
                         >
@@ -794,191 +793,61 @@ export const VisitorLeaderboardView: React.FC<VisitorLeaderboardViewProps> = ({
                 );
               })()}
 
-              {/* Part 1: Multiple Choice Results */}
+              {/* Part 1: Multiple Choice Summary Only (Per-question answers hidden to prevent copying) */}
               {(() => {
-                const subExam = ALL_GRADE_EXAMS[viewingSubmission.grade];
-                if (!subExam) return null;
-
-                const wrongQuestions = subExam.multipleChoice.filter(
-                  (q) => viewingSubmission.multipleChoiceAnswers[q.id] !== q.correctAnswer
+                const wrongCount = Math.max(0, viewingSubmission.totalMC - viewingSubmission.correctCount);
+                const accuracyPct = Math.round(
+                  (viewingSubmission.correctCount / Math.max(1, viewingSubmission.totalMC)) * 100
                 );
-                const correctQuestions = subExam.multipleChoice.filter(
-                  (q) => viewingSubmission.multipleChoiceAnswers[q.id] === q.correctAnswer
-                );
-
-                const displayedQuestions = subExam.multipleChoice.filter((q) => {
-                  const isCorrect =
-                    viewingSubmission.multipleChoiceAnswers[q.id] === q.correctAnswer;
-                  if (modalMCFilter === 'wrong') return !isCorrect;
-                  if (modalMCFilter === 'correct') return isCorrect;
-                  return true;
-                });
 
                 return (
                   <div className="space-y-4">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-cyan-950/40 border border-cyan-800/60">
-                      <div>
+                    <div className="p-4 rounded-xl bg-cyan-950/40 border border-cyan-800/60 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <h4 className="font-cyber font-bold text-sm text-cyan-300 flex items-center gap-2">
                           <CheckCircle2 className="w-4 h-4 text-cyan-400" />
-                          PHẦN I: KẾT QUẢ TRẮC NGHIỆM ({viewingSubmission.correctCount}/{viewingSubmission.totalMC} CÂU ĐÚNG)
+                          PHẦN I: KẾT QUẢ TỔNG HỢP TRẮC NGHIỆM ({viewingSubmission.totalMC} CÂU)
                         </h4>
-                        <p className="text-xs text-slate-400 mt-0.5">
-                          Đúng hiển thị <strong className="text-emerald-400">Màu xanh</strong> · Sai hiển thị <strong className="text-rose-400">Màu đỏ</strong> kèm đáp án chuẩn
-                        </p>
+                        <span className="text-xs font-mono text-emerald-300 font-bold">
+                          Đạt {accuracyPct}%
+                        </span>
                       </div>
 
-                      {/* MC Filter tabs */}
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          onClick={() => setModalMCFilter('all')}
-                          className={`px-2.5 py-1 rounded-lg text-xs font-cyber font-bold transition-all cursor-pointer ${
-                            modalMCFilter === 'all'
-                              ? 'bg-cyan-500 text-slate-950'
-                              : 'bg-slate-950 text-slate-400 hover:text-slate-200'
-                          }`}
-                        >
-                          Tất cả ({subExam.multipleChoice.length})
-                        </button>
-                        <button
-                          onClick={() => setModalMCFilter('wrong')}
-                          className={`px-2.5 py-1 rounded-lg text-xs font-cyber font-bold transition-all cursor-pointer ${
-                            modalMCFilter === 'wrong'
-                              ? 'bg-rose-500 text-slate-950'
-                              : 'bg-slate-950 text-rose-400 hover:text-rose-200'
-                          }`}
-                        >
-                          Câu sai ({wrongQuestions.length})
-                        </button>
-                        <button
-                          onClick={() => setModalMCFilter('correct')}
-                          className={`px-2.5 py-1 rounded-lg text-xs font-cyber font-bold transition-all cursor-pointer ${
-                            modalMCFilter === 'correct'
-                              ? 'bg-emerald-500 text-slate-950'
-                              : 'bg-slate-950 text-emerald-400 hover:text-emerald-200'
-                          }`}
-                        >
-                          Câu đúng ({correctQuestions.length})
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Question Cards */}
-                    <div className="space-y-3.5 max-h-96 overflow-y-auto pr-1">
-                      {displayedQuestions.map((q) => {
-                        const userChoice = viewingSubmission.multipleChoiceAnswers[q.id];
-                        const isCorrect = userChoice === q.correctAnswer;
-                        const userOptObj = q.options.find((o) => o.key === userChoice);
-                        const correctOptObj = q.options.find((o) => o.key === q.correctAnswer);
-
-                        return (
-                          <div
-                            key={q.id}
-                            className={`p-4 rounded-xl border transition-all ${
-                              isCorrect
-                                ? 'bg-slate-950/70 border-emerald-900/50'
-                                : 'bg-slate-950/90 border-rose-900/60'
-                            }`}
-                          >
-                            {/* Question Title & Status */}
-                            <div className="flex items-start justify-between gap-3 mb-2.5">
-                              <div className="flex items-start gap-2.5">
-                                <span
-                                  className={`px-2 py-0.5 rounded font-mono text-xs font-bold shrink-0 ${
-                                    isCorrect
-                                      ? 'bg-emerald-950 text-emerald-300 border border-emerald-700'
-                                      : 'bg-rose-950 text-rose-300 border border-rose-700'
-                                  }`}
-                                >
-                                  Câu {q.id}
-                                </span>
-                                <p className="font-sans text-xs sm:text-sm font-semibold text-slate-200 leading-snug">
-                                  {q.question}
-                                </p>
-                              </div>
-
-                              <span
-                                className={`shrink-0 px-2 py-0.5 rounded text-[11px] font-cyber font-bold ${
-                                  isCorrect
-                                    ? 'bg-emerald-950 text-emerald-300 border border-emerald-600'
-                                    : 'bg-rose-950 text-rose-300 border border-rose-600'
-                                }`}
-                              >
-                                {isCorrect ? '✓ Đúng' : '✗ Sai'}
-                              </span>
-                            </div>
-
-                            {/* 4 Options Grid */}
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 my-2.5">
-                              {q.options.map((opt) => {
-                                const isUserPick = opt.key === userChoice;
-                                const isCorrectAnswer = opt.key === q.correctAnswer;
-
-                                let optCardClass = 'bg-slate-900/60 border-slate-800 text-slate-300';
-                                if (isCorrectAnswer) {
-                                  optCardClass =
-                                    'bg-emerald-950/70 border-emerald-600/90 text-emerald-200 font-semibold shadow-[0_0_10px_rgba(16,185,129,0.15)]';
-                                } else if (isUserPick && !isCorrect) {
-                                  optCardClass =
-                                    'bg-rose-950/80 border-rose-600 text-rose-200 font-semibold shadow-[0_0_10px_rgba(244,63,94,0.15)]';
-                                }
-
-                                return (
-                                  <div
-                                    key={opt.key}
-                                    className={`p-2.5 rounded-lg border text-xs flex items-center justify-between gap-2 ${optCardClass}`}
-                                  >
-                                    <div className="flex items-center gap-2">
-                                      <span
-                                        className={`w-5 h-5 rounded font-mono font-bold text-[11px] flex items-center justify-center shrink-0 ${
-                                          isCorrectAnswer
-                                            ? 'bg-emerald-500 text-slate-950'
-                                            : isUserPick
-                                            ? 'bg-rose-500 text-white'
-                                            : 'bg-slate-800 text-slate-400'
-                                        }`}
-                                      >
-                                        {opt.key}
-                                      </span>
-                                      <span className="leading-snug">{opt.text}</span>
-                                    </div>
-
-                                    {isCorrectAnswer && (
-                                      <span className="text-[10px] font-cyber text-emerald-400 font-bold shrink-0">
-                                        ✓ Đáp án đúng
-                                      </span>
-                                    )}
-                                    {!isCorrect && isUserPick && (
-                                      <span className="text-[10px] font-cyber text-rose-400 font-bold shrink-0">
-                                        ✗ Thí sinh chọn
-                                      </span>
-                                    )}
-                                  </div>
-                                );
-                              })}
-                            </div>
-
-                            {/* Comparison explanation */}
-                            <div className="text-xs pt-2 border-t border-slate-900 text-slate-400 font-sans">
-                              {!isCorrect ? (
-                                <span className="text-rose-300 flex items-center gap-1.5">
-                                  <XCircle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-                                  <span>
-                                    Thí sinh chọn [{userChoice || 'Để trống'}] — Đáp án chuẩn là{' '}
-                                    <strong className="text-emerald-300">
-                                      [{q.correctAnswer}] {correctOptObj?.text}
-                                    </strong>
-                                  </span>
-                                </span>
-                              ) : (
-                                <span className="text-emerald-300 flex items-center gap-1.5">
-                                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                                  <span>Thí sinh đã trả lời chính xác đáp án [{q.correctAnswer}].</span>
-                                </span>
-                              )}
-                            </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div className="p-3.5 rounded-xl bg-emerald-950/35 border border-emerald-600/60 text-center">
+                          <div className="text-[10px] font-cyber text-emerald-300 uppercase">
+                            SỐ CÂU ĐÚNG
                           </div>
-                        );
-                      })}
+                          <div className="text-2xl font-cyber font-bold text-emerald-300 mt-0.5">
+                            {viewingSubmission.correctCount} / {viewingSubmission.totalMC}
+                          </div>
+                        </div>
+
+                        <div className="p-3.5 rounded-xl bg-rose-950/35 border border-rose-600/60 text-center">
+                          <div className="text-[10px] font-cyber text-rose-300 uppercase">
+                            SỐ CÂU SAI
+                          </div>
+                          <div className="text-2xl font-cyber font-bold text-rose-300 mt-0.5">
+                            {wrongCount} / {viewingSubmission.totalMC}
+                          </div>
+                        </div>
+
+                        <div className="p-3.5 rounded-xl bg-slate-900/80 border border-cyan-600/60 text-center">
+                          <div className="text-[10px] font-cyber text-cyan-300 uppercase">
+                            ĐIỂM TRẮC NGHIỆM
+                          </div>
+                          <div className="text-2xl font-cyber font-bold text-cyan-300 mt-0.5">
+                            {viewingSubmission.mcScoreOn10} / 10
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="p-3 rounded-xl bg-slate-950/80 border border-amber-500/40 text-xs text-amber-300/90 flex items-center gap-2">
+                        <Lock className="w-4 h-4 text-amber-400 shrink-0" />
+                        <span>
+                          Chi tiết câu nào đúng, câu nào sai và đáp án được bảo mật, chỉ hiển thị trên Bàn giáo viên để tránh lộ đáp án.
+                        </span>
+                      </div>
                     </div>
                   </div>
                 );
