@@ -1412,18 +1412,12 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                       </div>
                     </div>
 
-                    <div className="p-4 rounded-xl bg-slate-900/80 border border-cyan-800/60 text-xs text-slate-300 max-w-2xl mx-auto leading-relaxed space-y-2">
+                    <div className="p-4 rounded-xl bg-slate-900/80 border border-cyan-800/60 text-xs text-slate-300 max-w-2xl mx-auto leading-relaxed">
                       <p>
                         📢 Kết quả bài ôn thi cuối kì của em đã được ghi nhận lên hệ thống{' '}
                         <strong className="text-cyan-300">TỔ STEM FSCBN</strong> và Bảng vinh danh:{' '}
                         <strong className="text-emerald-300">Đúng {submittedResult.correctCount} câu</strong> ·{' '}
                         <strong className="text-rose-300">Sai {wrongCount} câu</strong> ({submittedResult.mcScoreOn10}/10 điểm).
-                      </p>
-                      <p className="text-amber-300/90 flex items-center justify-center gap-1.5 font-medium">
-                        <Lock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                        <span>
-                          Để đảm bảo công bằng và tránh sao chép đáp án, hệ thống chỉ hiển thị số câu đúng/sai, không hiển thị chi tiết câu nào đúng hay sai.
-                        </span>
                       </p>
                     </div>
 
