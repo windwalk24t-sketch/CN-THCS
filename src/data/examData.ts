@@ -1709,6 +1709,14 @@ export function getExamShortLabel(grade: ExamGradeLevel): string {
   return grade === 11 ? 'Tin học 11' : `Khối ${grade}`;
 }
 
+export function getStandardClassesForGrade(grade: ExamGradeLevel): string[] {
+  const base = ['A1', 'A2', 'A3', 'A4', 'A5'].map((s) => `${grade}${s}`);
+  if (grade === 11) {
+    return [...base, '11D1', '11D2'];
+  }
+  return base;
+}
+
 export const ALL_GRADE_EXAMS: Record<ExamGradeLevel, GradeExamSet> = {
   6: GRADE_6_EXAM,
   7: GRADE_7_EXAM,

@@ -25,6 +25,7 @@ import {
   LiveExamSession,
   getExamSubjectLabel,
   getExamShortLabel,
+  getStandardClassesForGrade,
 } from '../data/examData';
 import { deleteLiveSession, clearLiveSessions } from '../services/firebase';
 import { playCyberBeep } from '../utils/audio';
@@ -79,11 +80,10 @@ export const LiveExamMonitorView: React.FC<LiveExamMonitorViewProps> = ({
     return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   };
 
-  // Class options A1 -> A5 dynamically matching selected grade
+  // Class options dynamically matching selected grade (including 11D1, 11D2 for grade 11)
   const classOptions = useMemo(() => {
-    const suffixes = ['A1', 'A2', 'A3', 'A4', 'A5'];
     if (filterGrade !== 'ALL') {
-      const std = suffixes.map((suf) => `${filterGrade}${suf}`);
+      const std = getStandardClassesForGrade(filterGrade);
       const extra = Array.from(
         new Set(
           sessions
@@ -95,7 +95,7 @@ export const LiveExamMonitorView: React.FC<LiveExamMonitorViewProps> = ({
       return { isGrouped: false as const, classes: [...std, ...extra] };
     }
     const groups = ALL_EXAM_GRADES.map((g) => {
-      const std = suffixes.map((suf) => `${g}${suf}`);
+      const std = getStandardClassesForGrade(g);
       const extra = Array.from(
         new Set(
           sessions

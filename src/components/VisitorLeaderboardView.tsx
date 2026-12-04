@@ -5,6 +5,7 @@ import {
   ALL_GRADE_EXAMS,
   ALL_EXAM_GRADES,
   getExamShortLabel,
+  getStandardClassesForGrade,
   RankTier,
   RANK_TIER_CONFIG,
   getSubmissionDisplayScore,
@@ -55,11 +56,10 @@ export const VisitorLeaderboardView: React.FC<VisitorLeaderboardViewProps> = ({
   const [viewingSubmission, setViewingSubmission] = useState<StudentSubmission | null>(null);
   const [modalMCFilter, setModalMCFilter] = useState<'all' | 'wrong' | 'correct'>('all');
 
-  // Available classes: ensuring full A1 to A5 for all grades
+  // Available classes: ensuring full A1 to A5 (and 11D1, 11D2 for grade 11)
   const visitorClassOptions = useMemo(() => {
-    const defaultSuffixes = ['A1', 'A2', 'A3', 'A4', 'A5'];
     if (selectedGrade !== 'ALL') {
-      const standard = defaultSuffixes.map((s) => `${selectedGrade}${s}`);
+      const standard = getStandardClassesForGrade(selectedGrade);
       const extra = Array.from(
         new Set(
           submissions
@@ -75,7 +75,7 @@ export const VisitorLeaderboardView: React.FC<VisitorLeaderboardViewProps> = ({
       };
     } else {
       const groups = ALL_EXAM_GRADES.map((g) => {
-        const standard = defaultSuffixes.map((s) => `${g}${s}`);
+        const standard = getStandardClassesForGrade(g);
         const extra = Array.from(
           new Set(
             submissions

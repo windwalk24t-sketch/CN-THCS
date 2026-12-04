@@ -5,6 +5,7 @@ import {
   ALL_EXAM_GRADES,
   getExamSubjectLabel,
   getExamShortLabel,
+  getStandardClassesForGrade,
   StudentSubmission,
   LiveExamSession,
   TabViolationEvent,
@@ -671,11 +672,10 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
     document.body.removeChild(link);
   };
 
-  // Dynamic class options for teacher filter: always ensuring full A1 to A5 for all grades
+  // Dynamic class options for teacher filter: always ensuring full A1-A5 (and 11D1-11D2 for grade 11)
   const teacherClassOptions = useMemo(() => {
-    const defaultSuffixes = ['A1', 'A2', 'A3', 'A4', 'A5'];
     if (filterGrade !== 'ALL') {
-      const standard = defaultSuffixes.map((s) => `${filterGrade}${s}`);
+      const standard = getStandardClassesForGrade(filterGrade);
       const extra = Array.from(
         new Set(
           submissions
@@ -691,7 +691,7 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
       };
     } else {
       const groups = ALL_EXAM_GRADES.map((g) => {
-        const standard = defaultSuffixes.map((s) => `${g}${s}`);
+        const standard = getStandardClassesForGrade(g);
         const extra = Array.from(
           new Set(
             submissions
@@ -943,11 +943,11 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                         onChange={(e) => setStudentClass(e.target.value)}
                         className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-400 text-slate-100 text-sm outline-none transition-colors"
                       >
-                        <option value={`${selectedGrade}A1`}>Lớp {selectedGrade}A1</option>
-                        <option value={`${selectedGrade}A2`}>Lớp {selectedGrade}A2</option>
-                        <option value={`${selectedGrade}A3`}>Lớp {selectedGrade}A3</option>
-                        <option value={`${selectedGrade}A4`}>Lớp {selectedGrade}A4</option>
-                        <option value={`${selectedGrade}A5`}>Lớp {selectedGrade}A5</option>
+                        {getStandardClassesForGrade(selectedGrade).map((cls) => (
+                          <option key={cls} value={cls}>
+                            Lớp {cls}
+                          </option>
+                        ))}
                         <option value={`${selectedGrade}A6`}>Lớp {selectedGrade}A6</option>
                         <option value="Khác">Lớp khác</option>
                       </select>
