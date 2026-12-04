@@ -177,6 +177,7 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
   const awayStartMsRef = useRef<number>(0);
   const isSubmittingPromptRef = useRef<boolean>(false);
   const debounceSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastCloudFetchAtMsRef = useRef<number>(0);
 
   const latestLiveStateRef = useRef({
     liveSessionId,
@@ -268,7 +269,7 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
       if (s.examStarted && !s.submittedResult && s.liveSessionId) {
         pushLiveSessionSnapshot();
       }
-    }, 3000);
+    }, 5000);
   };
 
   // Update default student class only when grade changes and current class does not belong to it
@@ -316,11 +317,19 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
     return () => clearInterval(timer);
   }, [cooldownRemainingSec > 0]);
 
-  // Fetch latest submissions directly from Cloud Firestore
-  const refreshSubmissionsFromCloud = async () => {
+  // Fetch latest submissions directly from Cloud Firestore (with 15s cooldown to avoid spam reads)
+  const refreshSubmissionsFromCloud = async (force = true) => {
+    const now = Date.now();
+    if (!force && now - lastCloudFetchAtMsRef.current < 60000) {
+      return;
+    }
+    if (force && now - lastCloudFetchAtMsRef.current < 15000 && submissions.length > 0) {
+      return;
+    }
     setIsRefreshingCloud(true);
     try {
       const freshList = await fetchAllSubmissions();
+      lastCloudFetchAtMsRef.current = Date.now();
       setSubmissions(freshList);
       setIsCloudConnected(true);
       setCloudQuotaExceeded(false);
@@ -339,37 +348,40 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
     loadSubmissions();
   }, []);
 
-  // Only subscribe to all submissions when viewing Visitor leaderboard or authenticated Teacher desk
-  // (avoids burning Firestore daily reads for every student taking an exam)
+  // Visitor tab: use lightweight one-off fetch (cached 60s) instead of live onSnapshot
+  // Teacher tab (authenticated): use real-time onSnapshot subscription
   useEffect(() => {
-    const needsAllSubmissions =
-      activeTab === 'visitor' || (activeTab === 'teacher' && isTeacherAuthenticated);
-    if (!needsAllSubmissions) return;
+    if (activeTab === 'visitor') {
+      refreshSubmissionsFromCloud(false);
+      return;
+    }
 
-    const unsubscribe = subscribeToSubmissions(
-      (liveSubmissions) => {
-        setSubmissions(liveSubmissions);
-        setIsCloudConnected(true);
-        setCloudQuotaExceeded(false);
-      },
-      (err) => {
-        console.warn('Real-time sync issue, fallback to local', err);
-        setIsCloudConnected(false);
-        if (isQuotaExceededError(err)) {
-          setCloudQuotaExceeded(true);
+    if (activeTab === 'teacher' && isTeacherAuthenticated) {
+      const unsubscribe = subscribeToSubmissions(
+        (liveSubmissions) => {
+          lastCloudFetchAtMsRef.current = Date.now();
+          setSubmissions(liveSubmissions);
+          setIsCloudConnected(true);
+          setCloudQuotaExceeded(false);
+        },
+        (err) => {
+          console.warn('Real-time sync issue, fallback to local', err);
+          setIsCloudConnected(false);
+          if (isQuotaExceededError(err)) {
+            setCloudQuotaExceeded(true);
+          }
         }
-      }
-    );
+      );
 
-    return () => {
-      unsubscribe();
-    };
+      return () => {
+        unsubscribe();
+      };
+    }
   }, [activeTab, isTeacherAuthenticated]);
 
-  // Teacher-only subscription to live exam monitoring sessions
+  // Teacher-only subscription to live exam monitoring sessions ONLY when Monitor sub-tab is open
   useEffect(() => {
-    if (activeTab !== 'teacher' || !isTeacherAuthenticated) {
-      setLiveSessions([]);
+    if (activeTab !== 'teacher' || !isTeacherAuthenticated || teacherSubTab !== 'monitor') {
       return;
     }
     const unsubLive = subscribeToLiveSessions(
@@ -388,16 +400,16 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
     return () => {
       unsubLive();
     };
-  }, [activeTab, isTeacherAuthenticated]);
+  }, [activeTab, isTeacherAuthenticated, teacherSubTab]);
 
-  // Timer + 20s lightweight heartbeat for live exam monitoring
+  // Timer + 40s lightweight heartbeat for live exam monitoring
   useEffect(() => {
     let interval: any = null;
     if (examStarted && !submittedResult) {
       interval = setInterval(() => {
         setElapsedSeconds((prev) => prev + 1);
         const s = latestLiveStateRef.current;
-        if (s.liveSessionId && Date.now() - lastSyncAtMsRef.current >= 20000) {
+        if (s.liveSessionId && Date.now() - lastSyncAtMsRef.current >= 40000) {
           pushLiveSessionSnapshot({ elapsedSeconds: s.elapsedSeconds + 1 });
         }
       }, 1000);
@@ -730,7 +742,6 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
       playSuccessChirp();
       setIsTeacherAuthenticated(true);
       setPasswordError('');
-      refreshSubmissionsFromCloud();
     } else {
       playCyberBeep(300, 'sawtooth', 0.1);
       setPasswordError('Mật khẩu không chính xác! Vui lòng thử lại.');
@@ -1966,12 +1977,12 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                 {/* Teacher Workspace Sub-Tabs: Live Monitor vs Submitted Grading */}
                 {(() => {
                   const activeLiveCount = liveSessions.filter(
-                    (s) => s.status === 'in_progress' && Date.now() - s.lastActiveAtMs <= 35000
+                    (s) => s.status === 'in_progress' && Date.now() - s.lastActiveAtMs <= 65000
                   ).length;
                   const awayLiveCount = liveSessions.filter(
                     (s) =>
                       s.status === 'in_progress' &&
-                      Date.now() - s.lastActiveAtMs <= 35000 &&
+                      Date.now() - s.lastActiveAtMs <= 65000 &&
                       !s.isTabFocused
                   ).length;
 
@@ -1991,16 +2002,12 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                       >
                         <Monitor className="w-4 h-4" />
                         <span>Giám sát màn hình trực tiếp</span>
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
-                            teacherSubTab === 'monitor'
-                              ? 'bg-slate-950/20 text-slate-950'
-                              : 'bg-cyan-950 text-cyan-300 border border-cyan-700'
-                          }`}
-                        >
-                          {activeLiveCount} đang thi
-                        </span>
-                        {awayLiveCount > 0 && (
+                        {teacherSubTab === 'monitor' && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-slate-950/20 text-slate-950">
+                            {activeLiveCount} đang thi
+                          </span>
+                        )}
+                        {teacherSubTab === 'monitor' && awayLiveCount > 0 && (
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-rose-500 text-slate-950 animate-pulse">
                             🚨 {awayLiveCount} rời màn hình
                           </span>
@@ -2190,7 +2197,7 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={refreshSubmissionsFromCloud}
+                      onClick={() => refreshSubmissionsFromCloud(true)}
                       disabled={isRefreshingCloud}
                       className="px-3.5 py-2 rounded-xl bg-cyan-950/80 hover:bg-cyan-900 text-cyan-300 border border-cyan-500/50 text-xs font-cyber transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-60"
                     >

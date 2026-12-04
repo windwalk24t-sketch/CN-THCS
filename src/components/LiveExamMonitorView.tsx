@@ -35,7 +35,7 @@ interface LiveExamMonitorViewProps {
   isCloudConnected: boolean;
 }
 
-const STALE_THRESHOLD_MS = 35000;
+const STALE_THRESHOLD_MS = 65000;
 
 export const LiveExamMonitorView: React.FC<LiveExamMonitorViewProps> = ({
   sessions,
@@ -71,7 +71,7 @@ export const LiveExamMonitorView: React.FC<LiveExamMonitorViewProps> = ({
     const health = getSessionHealth(s);
     if (health === 'stale') return s.elapsedSeconds;
     const deltaSec = Math.max(0, Math.floor((nowMs - s.lastActiveAtMs) / 1000));
-    return s.elapsedSeconds + Math.min(deltaSec, 35);
+    return s.elapsedSeconds + Math.min(deltaSec, 65);
   };
 
   const formatTimer = (secs: number) => {

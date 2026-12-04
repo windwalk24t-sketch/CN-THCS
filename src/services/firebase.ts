@@ -11,6 +11,7 @@ import {
   getDocFromServer,
   query,
   orderBy,
+  limit,
   writeBatch,
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
@@ -34,6 +35,7 @@ export const db =
 const SUBMISSIONS_COLLECTION = 'exam_submissions';
 const LIVE_SESSIONS_COLLECTION = 'live_exam_sessions';
 const PENDING_SUBMISSIONS_KEY = 'cong_nghe_thcs_pending_submission_ids_v1';
+let hasRetriedPendingSubmissions = false;
 
 function sanitizeForFirestore<T>(value: T): T {
   if (Array.isArray(value)) {
@@ -214,6 +216,8 @@ export function subscribeToSubmissions(
           const pendingIds = getPendingSubmissionIds();
           const raw = localStorage.getItem(EXAM_STORAGE_KEY);
           if (raw && pendingIds.size > 0) {
+            const shouldRetryNow = !hasRetriedPendingSubmissions;
+            hasRetriedPendingSubmissions = true;
             const localList: (StudentSubmission & { createdAt?: number })[] = JSON.parse(raw);
             localList.forEach((localSub) => {
               if (
@@ -221,23 +225,25 @@ export function subscribeToSubmissions(
                 !cloudList.some((c) => c.id === localSub.id)
               ) {
                 cloudList.push(localSub);
-                // Retry syncing pending local submission in background
-                const docRef = doc(db, SUBMISSIONS_COLLECTION, localSub.id);
-                setDoc(
-                  docRef,
-                  sanitizeForFirestore({
-                    ...localSub,
-                    createdAt: localSub.createdAt || Date.now(),
-                  })
-                )
-                  .then(() => {
-                    const nextPending = getPendingSubmissionIds();
-                    nextPending.delete(localSub.id);
-                    setPendingSubmissionIds(nextPending);
-                  })
-                  .catch(() => {
-                    // Will retry on next snapshot
-                  });
+                if (shouldRetryNow) {
+                  // Retry syncing pending local submission once per session
+                  const docRef = doc(db, SUBMISSIONS_COLLECTION, localSub.id);
+                  setDoc(
+                    docRef,
+                    sanitizeForFirestore({
+                      ...localSub,
+                      createdAt: localSub.createdAt || Date.now(),
+                    })
+                  )
+                    .then(() => {
+                      const nextPending = getPendingSubmissionIds();
+                      nextPending.delete(localSub.id);
+                      setPendingSubmissionIds(nextPending);
+                    })
+                    .catch(() => {
+                      // Avoid retry storm on quota/network error
+                    });
+                }
               }
             });
           }
@@ -431,7 +437,7 @@ export function subscribeToLiveSessions(
 ): () => void {
   try {
     const colRef = collection(db, LIVE_SESSIONS_COLLECTION);
-    const q = query(colRef, orderBy('lastActiveAtMs', 'desc'));
+    const q = query(colRef, orderBy('lastActiveAtMs', 'desc'), limit(100));
 
     const unsubscribe = onSnapshot(
       q,
