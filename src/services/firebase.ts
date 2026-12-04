@@ -33,6 +33,56 @@ export const db =
 // Collection names
 const SUBMISSIONS_COLLECTION = 'exam_submissions';
 const LIVE_SESSIONS_COLLECTION = 'live_exam_sessions';
+const PENDING_SUBMISSIONS_KEY = 'cong_nghe_thcs_pending_submission_ids_v1';
+
+function sanitizeForFirestore<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value.map((item) => sanitizeForFirestore(item)) as unknown as T;
+  }
+  if (value !== null && typeof value === 'object') {
+    const cleaned: Record<string, unknown> = {};
+    Object.entries(value as Record<string, unknown>).forEach(([k, v]) => {
+      if (v !== undefined) {
+        cleaned[k] = sanitizeForFirestore(v);
+      }
+    });
+    return cleaned as T;
+  }
+  return value;
+}
+
+function getSubmissionSortTime(sub: StudentSubmission & { createdAt?: number }): number {
+  if (typeof sub.createdAt === 'number' && !Number.isNaN(sub.createdAt)) {
+    return sub.createdAt;
+  }
+  const match = /^sub_(\d+)_/.exec(sub.id || '');
+  if (match) {
+    const ts = Number(match[1]);
+    if (!Number.isNaN(ts)) return ts;
+  }
+  return 0;
+}
+
+function getPendingSubmissionIds(): Set<string> {
+  try {
+    const raw = localStorage.getItem(PENDING_SUBMISSIONS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return new Set(parsed);
+    }
+  } catch {
+    // Ignore
+  }
+  return new Set();
+}
+
+function setPendingSubmissionIds(ids: Set<string>): void {
+  try {
+    localStorage.setItem(PENDING_SUBMISSIONS_KEY, JSON.stringify(Array.from(ids)));
+  } catch {
+    // Ignore
+  }
+}
 
 export enum OperationType {
   CREATE = 'create',
@@ -50,6 +100,15 @@ export interface FirestoreErrorInfo {
   authInfo: {
     userId?: string | null;
   };
+}
+
+export function isQuotaExceededError(error: unknown): boolean {
+  const msg = error instanceof Error ? error.message : String(error ?? '');
+  return (
+    msg.includes('Quota exceeded') ||
+    msg.includes('RESOURCE_EXHAUSTED') ||
+    msg.includes('resource-exhausted')
+  );
 }
 
 export function handleFirestoreError(
@@ -94,15 +153,23 @@ testFirestoreConnection();
 export async function saveSubmissionToCloud(
   submission: StudentSubmission
 ): Promise<void> {
-  // Always update local storage first as resilient cache
+  const payload = sanitizeForFirestore({
+    ...submission,
+    createdAt: Date.now(),
+  });
+
+  // Always update local storage first as resilient cache & mark as pending sync
   try {
     const raw = localStorage.getItem(EXAM_STORAGE_KEY);
     const localList: StudentSubmission[] = raw ? JSON.parse(raw) : [];
     const updatedLocal = [
-      submission,
+      payload,
       ...localList.filter((s) => s.id !== submission.id),
     ];
     localStorage.setItem(EXAM_STORAGE_KEY, JSON.stringify(updatedLocal));
+    const pending = getPendingSubmissionIds();
+    pending.add(submission.id);
+    setPendingSubmissionIds(pending);
   } catch (err) {
     console.warn('LocalStorage save failed', err);
   }
@@ -111,11 +178,10 @@ export async function saveSubmissionToCloud(
   const path = `${SUBMISSIONS_COLLECTION}/${submission.id}`;
   try {
     const docRef = doc(db, SUBMISSIONS_COLLECTION, submission.id);
-    const payload = {
-      ...submission,
-      createdAt: Date.now(),
-    };
     await setDoc(docRef, payload);
+    const pending = getPendingSubmissionIds();
+    pending.delete(submission.id);
+    setPendingSubmissionIds(pending);
     console.log('[Firestore] Submission saved to cloud:', submission.id);
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, path);
@@ -131,29 +197,55 @@ export function subscribeToSubmissions(
 ): () => void {
   try {
     const colRef = collection(db, SUBMISSIONS_COLLECTION);
-    const q = query(colRef, orderBy('createdAt', 'desc'));
 
     const unsubscribe = onSnapshot(
-      q,
+      colRef,
       (snapshot) => {
-        const cloudList: StudentSubmission[] = [];
+        const cloudList: (StudentSubmission & { createdAt?: number })[] = [];
         snapshot.forEach((d) => {
-          cloudList.push(d.data() as StudentSubmission);
+          const data = d.data() as StudentSubmission & { createdAt?: number };
+          cloudList.push({
+            ...data,
+            id: data.id || d.id,
+          });
         });
 
         try {
+          const pendingIds = getPendingSubmissionIds();
           const raw = localStorage.getItem(EXAM_STORAGE_KEY);
-          if (raw) {
-            const localList: StudentSubmission[] = JSON.parse(raw);
+          if (raw && pendingIds.size > 0) {
+            const localList: (StudentSubmission & { createdAt?: number })[] = JSON.parse(raw);
             localList.forEach((localSub) => {
-              if (!cloudList.some((c) => c.id === localSub.id)) {
+              if (
+                pendingIds.has(localSub.id) &&
+                !cloudList.some((c) => c.id === localSub.id)
+              ) {
                 cloudList.push(localSub);
+                // Retry syncing pending local submission in background
+                const docRef = doc(db, SUBMISSIONS_COLLECTION, localSub.id);
+                setDoc(
+                  docRef,
+                  sanitizeForFirestore({
+                    ...localSub,
+                    createdAt: localSub.createdAt || Date.now(),
+                  })
+                )
+                  .then(() => {
+                    const nextPending = getPendingSubmissionIds();
+                    nextPending.delete(localSub.id);
+                    setPendingSubmissionIds(nextPending);
+                  })
+                  .catch(() => {
+                    // Will retry on next snapshot
+                  });
               }
             });
           }
+
+          cloudList.sort((a, b) => getSubmissionSortTime(b) - getSubmissionSortTime(a));
           localStorage.setItem(EXAM_STORAGE_KEY, JSON.stringify(cloudList));
         } catch {
-          // Ignore
+          cloudList.sort((a, b) => getSubmissionSortTime(b) - getSubmissionSortTime(a));
         }
 
         onUpdate(cloudList);
@@ -187,12 +279,13 @@ export async function updateSubmissionInCloud(
   submissionId: string,
   updates: Partial<StudentSubmission>
 ): Promise<void> {
+  const cleanUpdates = sanitizeForFirestore(updates);
   try {
     const raw = localStorage.getItem(EXAM_STORAGE_KEY);
     if (raw) {
       const list: StudentSubmission[] = JSON.parse(raw);
       const updatedList = list.map((s) =>
-        s.id === submissionId ? { ...s, ...updates } : s
+        s.id === submissionId ? { ...s, ...cleanUpdates } : s
       );
       localStorage.setItem(EXAM_STORAGE_KEY, JSON.stringify(updatedList));
     }
@@ -203,7 +296,7 @@ export async function updateSubmissionInCloud(
   const path = `${SUBMISSIONS_COLLECTION}/${submissionId}`;
   try {
     const docRef = doc(db, SUBMISSIONS_COLLECTION, submissionId);
-    await updateDoc(docRef, updates as any);
+    await updateDoc(docRef, cleanUpdates as any);
     console.log('[Firestore] Submission updated:', submissionId);
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, path);
@@ -217,6 +310,10 @@ export async function deleteSubmissionFromCloud(
   submissionId: string
 ): Promise<void> {
   try {
+    const pending = getPendingSubmissionIds();
+    pending.delete(submissionId);
+    setPendingSubmissionIds(pending);
+
     const raw = localStorage.getItem(EXAM_STORAGE_KEY);
     if (raw) {
       const list: StudentSubmission[] = JSON.parse(raw);
@@ -243,13 +340,39 @@ export async function deleteSubmissionFromCloud(
 export async function fetchAllSubmissions(): Promise<StudentSubmission[]> {
   try {
     const colRef = collection(db, SUBMISSIONS_COLLECTION);
-    const q = query(colRef, orderBy('createdAt', 'desc'));
-    const snapshot = await getDocs(q);
-    const list: StudentSubmission[] = [];
-    snapshot.forEach((d) => list.push(d.data() as StudentSubmission));
+    const snapshot = await getDocs(colRef);
+    const list: (StudentSubmission & { createdAt?: number })[] = [];
+    snapshot.forEach((d) => {
+      const data = d.data() as StudentSubmission & { createdAt?: number };
+      list.push({
+        ...data,
+        id: data.id || d.id,
+      });
+    });
+
+    try {
+      const pendingIds = getPendingSubmissionIds();
+      const raw = localStorage.getItem(EXAM_STORAGE_KEY);
+      if (raw && pendingIds.size > 0) {
+        const localList: (StudentSubmission & { createdAt?: number })[] = JSON.parse(raw);
+        localList.forEach((localSub) => {
+          if (pendingIds.has(localSub.id) && !list.some((c) => c.id === localSub.id)) {
+            list.push(localSub);
+          }
+        });
+      }
+      list.sort((a, b) => getSubmissionSortTime(b) - getSubmissionSortTime(a));
+      localStorage.setItem(EXAM_STORAGE_KEY, JSON.stringify(list));
+    } catch {
+      list.sort((a, b) => getSubmissionSortTime(b) - getSubmissionSortTime(a));
+    }
+
     return list;
   } catch (err) {
     console.warn('[Firestore] getDocs failed, fallback to local', err);
+    if (isQuotaExceededError(err)) {
+      throw err;
+    }
     try {
       const raw = localStorage.getItem(EXAM_STORAGE_KEY);
       return raw ? JSON.parse(raw) : [];

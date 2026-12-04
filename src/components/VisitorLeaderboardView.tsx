@@ -56,7 +56,7 @@ export const VisitorLeaderboardView: React.FC<VisitorLeaderboardViewProps> = ({
   // Selected Submission for Read-Only Modal
   const [viewingSubmission, setViewingSubmission] = useState<StudentSubmission | null>(null);
 
-  // Available classes: ensuring full A1 to A5 (and 11D1, 11D2 for grade 11)
+  // Available classes: ensuring full A1 to A5 for grades 6-9
   const visitorClassOptions = useMemo(() => {
     if (selectedGrade !== 'ALL') {
       const standard = getStandardClassesForGrade(selectedGrade);
@@ -172,7 +172,7 @@ export const VisitorLeaderboardView: React.FC<VisitorLeaderboardViewProps> = ({
         }
         return 0;
       });
-  }, [enrichedSubmissions, selectedGrade, selectedTier, searchQuery, sortBy]);
+  }, [enrichedSubmissions, selectedGrade, selectedClass, selectedTier, searchQuery, sortBy]);
 
   // Total students in current view
   const totalSubmissionsInFilter = filteredSubmissions.length;
@@ -395,7 +395,7 @@ export const VisitorLeaderboardView: React.FC<VisitorLeaderboardViewProps> = ({
                     : 'bg-slate-950 text-slate-400 hover:text-slate-200 border border-slate-800'
                 }`}
               >
-                {g === 11 ? 'TIN HỌC 11' : `KHỐI ${g}`}
+                KHỐI {g}
               </button>
             ))}
           </div>
@@ -620,7 +620,7 @@ export const VisitorLeaderboardView: React.FC<VisitorLeaderboardViewProps> = ({
                       {/* Grade */}
                       <td className="py-3 px-3 sm:px-4 text-center">
                         <span className="px-2 py-0.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-300 font-mono text-xs font-bold">
-                          {sub.grade === 11 ? 'Tin 11' : `Lớp ${sub.grade}`}
+                          Lớp {sub.grade}
                         </span>
                       </td>
 

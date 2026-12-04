@@ -50,13 +50,39 @@ import { playLaserChirp, playSuccessChirp, playCyberBeep } from '../utils/audio'
 import {
   saveSubmissionToCloud,
   subscribeToSubmissions,
+  fetchAllSubmissions,
   updateSubmissionInCloud,
   deleteSubmissionFromCloud,
   startOrUpdateLiveSession,
   subscribeToLiveSessions,
+  isQuotaExceededError,
 } from '../services/firebase';
 import { VisitorLeaderboardView } from './VisitorLeaderboardView';
 import { LiveExamMonitorView } from './LiveExamMonitorView';
+
+const SUBMISSION_COOLDOWN_MS = 5 * 60 * 1000;
+const LAST_SUBMIT_TS_KEY = 'cong_nghe_thcs_last_submit_ts_v1';
+const FIRESTORE_UPGRADE_URL =
+  'https://console.firebase.google.com/project/mythical-digit-gsmzh/firestore/databases/ai-studio-cngnghthcsgvnguy-962c5768-34f8-44a5-8e5a-4c1e95748386/data?openUpgradeDialog=true';
+
+function getCooldownRemainingSeconds(): number {
+  try {
+    const raw = localStorage.getItem(LAST_SUBMIT_TS_KEY);
+    if (!raw) return 0;
+    const lastTs = Number(raw);
+    if (!Number.isFinite(lastTs) || lastTs <= 0) return 0;
+    const diffMs = lastTs + SUBMISSION_COOLDOWN_MS - Date.now();
+    return diffMs > 0 ? Math.ceil(diffMs / 1000) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function formatCooldown(seconds: number): string {
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return `${mins}:${String(secs).padStart(2, '0')}`;
+}
 
 interface THCSExamViewProps {
   initialGrade?: ExamGradeLevel;
@@ -93,6 +119,11 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
 
   // Submitted result state for student
   const [submittedResult, setSubmittedResult] = useState<StudentSubmission | null>(null);
+  const [showSubmitConfirmModal, setShowSubmitConfirmModal] = useState(false);
+  const [isSubmittingExam, setIsSubmittingExam] = useState(false);
+  const [cloudSaveStatus, setCloudSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [startFormError, setStartFormError] = useState('');
+  const [pendingGradeSwitch, setPendingGradeSwitch] = useState<ExamGradeLevel | null>(null);
 
   // Teacher State
   const [isTeacherAuthenticated, setIsTeacherAuthenticated] = useState(false);
@@ -100,6 +131,9 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
   const [passwordError, setPasswordError] = useState('');
   const [submissions, setSubmissions] = useState<StudentSubmission[]>([]);
   const [selectedSubmission, setSelectedSubmission] = useState<StudentSubmission | null>(null);
+  const [pendingDeleteSub, setPendingDeleteSub] = useState<{ id: string; name: string } | null>(null);
+  const [teacherToast, setTeacherToast] = useState<string | null>(null);
+  const [isRefreshingCloud, setIsRefreshingCloud] = useState(false);
 
   // Teacher grading modal state
   const [gradingEssayScores, setGradingEssayScores] = useState<Record<number, number>>({});
@@ -115,6 +149,13 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
 
   // Live Cloud Connection State
   const [isCloudConnected, setIsCloudConnected] = useState(true);
+  const [cloudQuotaExceeded, setCloudQuotaExceeded] = useState(false);
+
+  // 5-minute anti-spam submission cooldown
+  const [cooldownRemainingSec, setCooldownRemainingSec] = useState<number>(() =>
+    getCooldownRemainingSeconds()
+  );
+  const [submitRateLimitError, setSubmitRateLimitError] = useState('');
 
   // Live Exam Monitoring State (Student side)
   const [liveSessionId, setLiveSessionId] = useState<string | null>(null);
@@ -127,7 +168,7 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
   const [tabAlertBanner, setTabAlertBanner] = useState<string | null>(null);
 
   // Live Exam Monitoring State (Teacher side)
-  const [teacherSubTab, setTeacherSubTab] = useState<'monitor' | 'submissions'>('monitor');
+  const [teacherSubTab, setTeacherSubTab] = useState<'monitor' | 'submissions'>('submissions');
   const [liveSessions, setLiveSessions] = useState<LiveExamSession[]>([]);
 
   // Refs for low-overhead, stale-free live sync
@@ -205,9 +246,17 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
     };
 
     lastSyncAtMsRef.current = Date.now();
-    startOrUpdateLiveSession(payload).catch((err) => {
-      console.warn('[LiveMonitor] Sync pending:', err);
-    });
+    startOrUpdateLiveSession(payload)
+      .then(() => {
+        setCloudQuotaExceeded(false);
+      })
+      .catch((err) => {
+        if (isQuotaExceededError(err)) {
+          setCloudQuotaExceeded(true);
+          setIsCloudConnected(false);
+        }
+        console.warn('[LiveMonitor] Sync pending:', err);
+      });
   };
 
   const scheduleDebouncedLiveSync = () => {
@@ -219,17 +268,24 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
       if (s.examStarted && !s.submittedResult && s.liveSessionId) {
         pushLiveSessionSnapshot();
       }
-    }, 1000);
+    }, 3000);
   };
 
-  // Update default student class when grade changes
+  // Update default student class only when grade changes and current class does not belong to it
   useEffect(() => {
     if (!examStarted) {
-      setStudentClass(`${selectedGrade}A1`);
+      const validClasses = [
+        ...getStandardClassesForGrade(selectedGrade),
+        `${selectedGrade}A6`,
+        'Khác',
+      ];
+      if (!validClasses.includes(studentClass)) {
+        setStudentClass(`${selectedGrade}A1`);
+      }
     }
   }, [selectedGrade, examStarted]);
 
-  // Load submissions from localStorage
+  // Load submissions from localStorage (fallback cache)
   const loadSubmissions = () => {
     try {
       const raw = localStorage.getItem(EXAM_STORAGE_KEY);
@@ -244,54 +300,104 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
     }
   };
 
+  // Tick down 5-minute submission cooldown every second while active
   useEffect(() => {
-    // 1. Initial load from local cache
-    loadSubmissions();
+    if (cooldownRemainingSec <= 0) {
+      setSubmitRateLimitError('');
+      return;
+    }
+    const timer = setInterval(() => {
+      const next = getCooldownRemainingSeconds();
+      setCooldownRemainingSec(next);
+      if (next <= 0) {
+        setSubmitRateLimitError('');
+      }
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [cooldownRemainingSec > 0]);
 
-    // 2. Real-time Cloud Firestore subscription across all devices
+  // Fetch latest submissions directly from Cloud Firestore
+  const refreshSubmissionsFromCloud = async () => {
+    setIsRefreshingCloud(true);
+    try {
+      const freshList = await fetchAllSubmissions();
+      setSubmissions(freshList);
+      setIsCloudConnected(true);
+      setCloudQuotaExceeded(false);
+    } catch (err) {
+      console.warn('Cloud refresh issue, keeping cached submissions:', err);
+      setIsCloudConnected(false);
+      if (isQuotaExceededError(err)) {
+        setCloudQuotaExceeded(true);
+      }
+    } finally {
+      setIsRefreshingCloud(false);
+    }
+  };
+
+  useEffect(() => {
+    loadSubmissions();
+  }, []);
+
+  // Only subscribe to all submissions when viewing Visitor leaderboard or authenticated Teacher desk
+  // (avoids burning Firestore daily reads for every student taking an exam)
+  useEffect(() => {
+    const needsAllSubmissions =
+      activeTab === 'visitor' || (activeTab === 'teacher' && isTeacherAuthenticated);
+    if (!needsAllSubmissions) return;
+
     const unsubscribe = subscribeToSubmissions(
       (liveSubmissions) => {
         setSubmissions(liveSubmissions);
         setIsCloudConnected(true);
+        setCloudQuotaExceeded(false);
       },
       (err) => {
         console.warn('Real-time sync issue, fallback to local', err);
         setIsCloudConnected(false);
+        if (isQuotaExceededError(err)) {
+          setCloudQuotaExceeded(true);
+        }
       }
     );
 
     return () => {
       unsubscribe();
     };
-  }, []);
+  }, [activeTab, isTeacherAuthenticated]);
 
   // Teacher-only subscription to live exam monitoring sessions
   useEffect(() => {
-    if (!isTeacherAuthenticated) {
+    if (activeTab !== 'teacher' || !isTeacherAuthenticated) {
       setLiveSessions([]);
       return;
     }
     const unsubLive = subscribeToLiveSessions(
       (sessions) => {
         setLiveSessions(sessions);
+        setCloudQuotaExceeded(false);
       },
       (err) => {
         console.warn('Live monitor subscription warning:', err);
+        if (isQuotaExceededError(err)) {
+          setCloudQuotaExceeded(true);
+          setIsCloudConnected(false);
+        }
       }
     );
     return () => {
       unsubLive();
     };
-  }, [isTeacherAuthenticated]);
+  }, [activeTab, isTeacherAuthenticated]);
 
-  // Timer + 10s lightweight heartbeat for live exam monitoring
+  // Timer + 20s lightweight heartbeat for live exam monitoring
   useEffect(() => {
     let interval: any = null;
     if (examStarted && !submittedResult) {
       interval = setInterval(() => {
         setElapsedSeconds((prev) => prev + 1);
         const s = latestLiveStateRef.current;
-        if (s.liveSessionId && Date.now() - lastSyncAtMsRef.current >= 9000) {
+        if (s.liveSessionId && Date.now() - lastSyncAtMsRef.current >= 20000) {
           pushLiveSessionSnapshot({ elapsedSeconds: s.elapsedSeconds + 1 });
         }
       }, 1000);
@@ -403,15 +509,7 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
   }, [propSelectedGrade]);
 
   // Student switch grade before starting
-  const handleSelectGradeTab = (grade: ExamGradeLevel) => {
-    if (examStarted && !submittedResult) {
-      isSubmittingPromptRef.current = true;
-      const ok = window.confirm('Em đang trong bài thi. Đổi khối lớp sẽ làm mới bài làm của em?');
-      isSubmittingPromptRef.current = false;
-      if (!ok) {
-        return;
-      }
-    }
+  const applyGradeSwitch = (grade: ExamGradeLevel) => {
     if (debounceSyncTimerRef.current) {
       clearTimeout(debounceSyncTimerRef.current);
     }
@@ -421,24 +519,36 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
     setIsTabFocused(true);
     setViolationLogs([]);
     setTabAlertBanner(null);
+    setPendingGradeSwitch(null);
+    setShowSubmitConfirmModal(false);
 
     playCyberBeep(600 + grade * 50, 'sine', 0.04);
     setSelectedGrade(grade);
     onSelectGrade?.(grade);
     setExamStarted(false);
     setSubmittedResult(null);
+    setCloudSaveStatus('idle');
     setMcAnswers({});
     setEssayAnswers({});
     setElapsedSeconds(0);
+  };
+
+  const handleSelectGradeTab = (grade: ExamGradeLevel) => {
+    if (examStarted && !submittedResult) {
+      setPendingGradeSwitch(grade);
+      return;
+    }
+    applyGradeSwitch(grade);
   };
 
   // Student start exam
   const handleStartExam = (e: React.FormEvent) => {
     e.preventDefault();
     if (!studentName.trim()) {
-      alert('Vui lòng nhập Họ và Tên của học sinh trước khi bắt đầu.');
+      setStartFormError('Vui lòng nhập Họ và Tên của học sinh trước khi bắt đầu.');
       return;
     }
+    setStartFormError('');
     playSuccessChirp();
     const nowMs = Date.now();
     const startedStr = new Date().toLocaleTimeString('vi-VN');
@@ -458,6 +568,8 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
     setIsTabFocused(true);
     setViolationLogs([]);
     setTabAlertBanner(null);
+    setShowSubmitConfirmModal(false);
+    setCloudSaveStatus('idle');
 
     setExamStarted(true);
     setElapsedSeconds(0);
@@ -486,32 +598,50 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
     });
   };
 
-  // Student Submit Exam
+  // Open in-app submit confirmation modal (never blocked by iframe or repeat browser confirm)
   const handleSubmitExam = () => {
-    const answeredCount = Object.keys(mcAnswers).length;
-    const totalMC = currentExam.multipleChoice.length;
-    const answeredEssayCount = Object.values(essayAnswers).filter((t) => t && t.trim().length > 0).length;
-    const totalEssay = currentExam.essay.length;
-
-    const nickLabel = studentNickname.trim() ? ` (${studentNickname.trim()})` : '';
-    let confirmMsg = `Thí sinh ${studentName}${nickLabel} - Lớp ${studentClass} (${getExamSubjectLabel(selectedGrade)}) có chắc chắn muốn nộp bài?`;
-    if (answeredCount < totalMC) {
-      confirmMsg += `\n⚠️ Trắc nghiệm: Em mới làm ${answeredCount}/${totalMC} câu!`;
+    if (isSubmittingExam) return;
+    const remaining = getCooldownRemainingSeconds();
+    setCooldownRemainingSec(remaining);
+    if (remaining > 0) {
+      setSubmitRateLimitError(
+        `Hệ thống giới hạn mỗi 5 phút chỉ nộp tối đa 1 bài để tránh quá tải. Vui lòng chờ ${formatCooldown(remaining)} nữa.`
+      );
+    } else {
+      setSubmitRateLimitError('');
     }
-    if (totalEssay > 0 && answeredEssayCount < totalEssay) {
-      confirmMsg += `\n⚠️ Tự luận: Em mới làm ${answeredEssayCount}/${totalEssay} câu (còn ${totalEssay - answeredEssayCount} câu tự luận chưa làm)!`;
-    }
+    setShowSubmitConfirmModal(true);
+  };
 
-    isSubmittingPromptRef.current = true;
-    const confirmed = window.confirm(confirmMsg);
-    isSubmittingPromptRef.current = false;
-    if (!confirmed) {
+  // Confirm & persist exam submission
+  const confirmAndSubmitExam = async () => {
+    if (isSubmittingExam) return;
+
+    const remaining = getCooldownRemainingSeconds();
+    if (remaining > 0) {
+      setCooldownRemainingSec(remaining);
+      setSubmitRateLimitError(
+        `Chưa đủ 5 phút kể từ lần nộp trước. Vui lòng chờ thêm ${formatCooldown(remaining)} trước khi nộp lại.`
+      );
       return;
     }
+
+    setSubmitRateLimitError('');
+    setIsSubmittingExam(true);
+
+    try {
+      localStorage.setItem(LAST_SUBMIT_TS_KEY, String(Date.now()));
+    } catch {
+      // Ignore storage error
+    }
+    setCooldownRemainingSec(Math.ceil(SUBMISSION_COOLDOWN_MS / 1000));
 
     if (debounceSyncTimerRef.current) {
       clearTimeout(debounceSyncTimerRef.current);
     }
+
+    const totalMC = currentExam.multipleChoice.length;
+    const totalEssay = currentExam.essay.length;
 
     // Calculate MC Score
     let correct = 0;
@@ -521,25 +651,28 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
       }
     });
 
-    const mcScore10 = Number(((correct / totalMC) * 10).toFixed(2));
+    const mcScore10 = Number(((correct / Math.max(1, totalMC)) * 10).toFixed(2));
     const duration = Math.max(1, Math.round(elapsedSeconds / 60));
 
     const newSubmission: StudentSubmission = {
       id: `sub_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
       grade: selectedGrade,
       studentName: studentName.trim(),
-      nickname: (studentNickname.trim() || 'cute student'),
+      nickname: studentNickname.trim() || 'cute student',
       studentClass,
       submittedAt: new Date().toLocaleString('vi-VN'),
       durationMinutes: duration,
-      multipleChoiceAnswers: mcAnswers,
-      essayAnswers,
+      multipleChoiceAnswers: { ...mcAnswers },
+      essayAnswers: { ...essayAnswers },
       correctCount: correct,
       totalMC,
       mcScoreOn10: mcScore10,
       ...(totalEssay === 0 ? { finalScore: mcScore10 } : {}),
       status: totalEssay === 0 ? 'graded' : 'submitted',
     };
+
+    // Update local React state immediately so Teacher / Visitor tabs reflect it right away
+    setSubmissions((prev) => [newSubmission, ...prev.filter((s) => s.id !== newSubmission.id)]);
 
     // Mark live monitor session as submitted
     if (liveSessionId) {
@@ -549,15 +682,45 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
       });
     }
 
-    // Save to Cloud Firestore & LocalStorage for multi-device sync
-    saveSubmissionToCloud(newSubmission)
-      .then(() => setIsCloudConnected(true))
-      .catch((err) => {
-        console.warn('Saved locally, cloud sync pending:', err);
-      });
-
-    playLaserChirp();
+    setShowSubmitConfirmModal(false);
     setSubmittedResult(newSubmission);
+    setCloudSaveStatus('saving');
+    playLaserChirp();
+
+    // Persist to Cloud Firestore & LocalStorage for multi-device sync
+    try {
+      await saveSubmissionToCloud(newSubmission);
+      setIsCloudConnected(true);
+      setCloudQuotaExceeded(false);
+      setCloudSaveStatus('saved');
+    } catch (err) {
+      console.warn('Saved locally, cloud sync pending:', err);
+      setIsCloudConnected(false);
+      if (isQuotaExceededError(err)) {
+        setCloudQuotaExceeded(true);
+      }
+      setCloudSaveStatus('error');
+    } finally {
+      setIsSubmittingExam(false);
+    }
+  };
+
+  // Retry syncing a submitted result if initial cloud write failed
+  const handleRetryCloudSave = async () => {
+    if (!submittedResult) return;
+    setCloudSaveStatus('saving');
+    try {
+      await saveSubmissionToCloud(submittedResult);
+      setIsCloudConnected(true);
+      setCloudQuotaExceeded(false);
+      setCloudSaveStatus('saved');
+    } catch (err) {
+      setIsCloudConnected(false);
+      if (isQuotaExceededError(err)) {
+        setCloudQuotaExceeded(true);
+      }
+      setCloudSaveStatus('error');
+    }
   };
 
   // Teacher Authentication
@@ -567,7 +730,7 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
       playSuccessChirp();
       setIsTeacherAuthenticated(true);
       setPasswordError('');
-      loadSubmissions();
+      refreshSubmissionsFromCloud();
     } else {
       playCyberBeep(300, 'sawtooth', 0.1);
       setPasswordError('Mật khẩu không chính xác! Vui lòng thử lại.');
@@ -612,29 +775,36 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
 
     setSelectedSubmission(null);
     playSuccessChirp();
-    alert('Đã lưu kết quả chấm điểm và nhận xét của TỔ STEM FSCBN thành công!');
+    setTeacherToast('Đã lưu kết quả chấm điểm và nhận xét của TỔ STEM FSCBN thành công!');
+    setTimeout(() => setTeacherToast(null), 4000);
   };
 
-  // Delete submission
+  // Delete submission (using in-app confirmation modal)
   const handleDeleteSubmission = (id: string, name: string) => {
-    if (window.confirm(`Thầy có chắc chắn muốn xóa bài thi của học sinh: ${name}?`)) {
-      const updated = submissions.filter((s) => s.id !== id);
-      localStorage.setItem(EXAM_STORAGE_KEY, JSON.stringify(updated));
-      setSubmissions(updated);
+    setPendingDeleteSub({ id, name });
+  };
 
-      // Sync delete to Firestore Cloud Database
-      deleteSubmissionFromCloud(id).catch((err) =>
-        console.warn('Cloud delete fallback to local', err)
-      );
+  const confirmDeleteSubmission = () => {
+    if (!pendingDeleteSub) return;
+    const { id } = pendingDeleteSub;
+    const updated = submissions.filter((s) => s.id !== id);
+    localStorage.setItem(EXAM_STORAGE_KEY, JSON.stringify(updated));
+    setSubmissions(updated);
+    setPendingDeleteSub(null);
 
-      playCyberBeep(400, 'square', 0.05);
-    }
+    // Sync delete to Firestore Cloud Database
+    deleteSubmissionFromCloud(id).catch((err) =>
+      console.warn('Cloud delete fallback to local', err)
+    );
+
+    playCyberBeep(400, 'square', 0.05);
   };
 
   // Export submissions to CSV
   const handleExportCSV = () => {
     if (submissions.length === 0) {
-      alert('Chưa có bài thi nào để xuất.');
+      setTeacherToast('Chưa có bài thi nào để xuất.');
+      setTimeout(() => setTeacherToast(null), 3500);
       return;
     }
 
@@ -645,7 +815,7 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
     submissions.forEach((sub, idx) => {
       const row = [
         idx + 1,
-        sub.grade === 11 ? '"Tin học 11"' : `"Lớp ${sub.grade}"`,
+        `"Lớp ${sub.grade}"`,
         `"${sub.studentName}"`,
         `"${sub.nickname || 'cute student'}"`,
         `"${sub.studentClass}"`,
@@ -670,7 +840,7 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
     document.body.removeChild(link);
   };
 
-  // Dynamic class options for teacher filter: always ensuring full A1-A5 (and 11D1-11D2 for grade 11)
+  // Dynamic class options for teacher filter: always ensuring full A1-A5 per grade
   const teacherClassOptions = useMemo(() => {
     if (filterGrade !== 'ALL') {
       const standard = getStandardClassesForGrade(filterGrade);
@@ -734,7 +904,7 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="px-2 py-0.5 rounded text-[10px] font-cyber font-semibold bg-cyan-950 text-cyan-300 border border-cyan-800">
-                  CÔNG NGHỆ &amp; TIN HỌC
+                  CÔNG NGHỆ THCS
                 </span>
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-cyber font-medium bg-emerald-950/90 text-emerald-300 border border-emerald-600/80 flex items-center gap-1 shadow-[0_0_10px_rgba(16,185,129,0.2)]">
                   <Cloud className="w-3 h-3 text-emerald-400" />
@@ -742,7 +912,7 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                   <span>ĐỒNG BỘ ĐÁM MÂY LIÊN MÁY TỨC THÌ</span>
                 </span>
                 <h1 className="font-cyber font-bold text-lg sm:text-xl text-slate-100 tracking-wide w-full sm:w-auto">
-                  ÔN THI CUỐI KÌ CÔNG NGHỆ 6–9 &amp; TIN HỌC 11
+                  ÔN THI CUỐI KÌ CÔNG NGHỆ 6, 7, 8, 9
                 </h1>
               </div>
               <p className="text-xs text-slate-400 mt-0.5">
@@ -810,12 +980,12 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
           </div>
         </div>
 
-        {/* Grade Selector Tabs for Exam (6, 7, 8, 9, Tin 11) */}
+        {/* Grade Selector Tabs for Exam (6, 7, 8, 9) */}
         {activeTab === 'student' && !examStarted && (
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-2xl bg-slate-900/80 border border-slate-800">
             <div className="flex items-center gap-2 text-xs font-cyber text-slate-300">
               <Sparkles className="w-4 h-4 text-amber-400" />
-              <span>CHỌN MÔN / KHỐI LỚP ÔN THI:</span>
+              <span>CHỌN KHỐI LỚP ÔN THI:</span>
             </div>
 
             <div className="flex items-center gap-1.5 overflow-x-auto">
@@ -831,7 +1001,7 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                         : 'bg-slate-950/70 text-slate-400 hover:text-slate-200 hover:bg-slate-900 border border-slate-800'
                     }`}
                   >
-                    <span>{g === 11 ? 'TIN HỌC 11' : `LỚP ${g}`}</span>
+                    <span>LỚP {g}</span>
                     <span className="text-[10px] opacity-75 font-mono">
                       {ALL_GRADE_EXAMS[g].essay.length > 0
                         ? `(${ALL_GRADE_EXAMS[g].multipleChoice.length} TN + ${ALL_GRADE_EXAMS[g].essay.length} TL)`
@@ -928,7 +1098,6 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                         <option value={7}>Công nghệ 7</option>
                         <option value={8}>Công nghệ 8</option>
                         <option value={9}>Công nghệ 9</option>
-                        <option value={11}>Tin học 11</option>
                       </select>
                     </div>
 
@@ -961,16 +1130,22 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                       <p>• Tự luận: Trình bày câu trả lời ngắn gọn, rõ ý vào từng khung.</p>
                     )}
                     <p>• Sau khi nộp, hệ thống tự động chấm điểm hệ 10, thông báo tổng số câu đúng/sai và gửi kết quả về Bàn giáo viên TỔ STEM FSCBN.</p>
+                    <p>• Để bảo vệ hệ thống ổn định, mỗi thiết bị cách nhau tối thiểu 5 phút giữa 2 lần nộp bài.</p>
                   </div>
+
+                  {startFormError && (
+                    <div className="p-3 rounded-xl bg-rose-950/70 border border-rose-500/60 text-rose-200 text-xs flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+                      <span>{startFormError}</span>
+                    </div>
+                  )}
 
                   <button
                     type="submit"
                     className="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 hover:brightness-110 text-slate-950 font-cyber font-bold text-sm tracking-wider shadow-[0_0_20px_rgba(6,182,212,0.4)] transition-all cursor-pointer flex items-center justify-center gap-2"
                   >
                     <Sparkles className="w-4 h-4" />
-                    {selectedGrade === 11
-                      ? 'BẮT ĐẦU LÀM BÀI THI TIN HỌC 11'
-                      : `BẮT ĐẦU LÀM BÀI THI LỚP ${selectedGrade}`}
+                    {`BẮT ĐẦU LÀM BÀI THI LỚP ${selectedGrade}`}
                   </button>
                 </form>
               </div>
@@ -1279,6 +1454,11 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                   <p className="text-xs text-slate-400">
                     Hãy kiểm tra lại các câu trả lời trước khi nhấn nút Nộp bài thi.
                   </p>
+                  {cooldownRemainingSec > 0 && (
+                    <div className="max-w-lg mx-auto p-2.5 rounded-xl bg-amber-950/60 border border-amber-500/60 text-amber-200 text-xs font-mono">
+                      ⏳ Giới hạn chống quá tải (5 phút/lần nộp): còn chờ {formatCooldown(cooldownRemainingSec)}
+                    </div>
+                  )}
                   <button
                     onClick={handleSubmitExam}
                     className="px-8 py-3 rounded-xl bg-gradient-to-r from-cyan-400 via-emerald-400 to-cyan-400 hover:brightness-110 text-slate-950 font-cyber font-bold text-sm tracking-wider shadow-[0_0_25px_rgba(6,182,212,0.5)] transition-all cursor-pointer inline-flex items-center gap-2"
@@ -1412,13 +1592,46 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                       </div>
                     </div>
 
-                    <div className="p-4 rounded-xl bg-slate-900/80 border border-cyan-800/60 text-xs text-slate-300 max-w-2xl mx-auto leading-relaxed">
+                    <div className="p-4 rounded-xl bg-slate-900/80 border border-cyan-800/60 text-xs text-slate-300 max-w-2xl mx-auto leading-relaxed space-y-2.5">
                       <p>
                         📢 Kết quả bài ôn thi cuối kì của em đã được ghi nhận lên hệ thống{' '}
                         <strong className="text-cyan-300">TỔ STEM FSCBN</strong> và Bảng vinh danh:{' '}
                         <strong className="text-emerald-300">Đúng {submittedResult.correctCount} câu</strong> ·{' '}
                         <strong className="text-rose-300">Sai {wrongCount} câu</strong> ({submittedResult.mcScoreOn10}/10 điểm).
                       </p>
+
+                      <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                        {cloudSaveStatus === 'saving' && (
+                          <span className="px-3 py-1 rounded-lg bg-cyan-950/80 border border-cyan-600/60 text-cyan-300 font-mono text-[11px] inline-flex items-center gap-1.5">
+                            <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                            Đang gửi bài về máy giáo viên...
+                          </span>
+                        )}
+                        {cloudSaveStatus === 'saved' && (
+                          <span className="px-3 py-1 rounded-lg bg-emerald-950/80 border border-emerald-600/60 text-emerald-300 font-mono text-[11px] inline-flex items-center gap-1.5">
+                            <Cloud className="w-3.5 h-3.5" />
+                            Đã đồng bộ trực tiếp lên Bàn giáo viên
+                          </span>
+                        )}
+                        {cloudSaveStatus === 'error' && (
+                          <div className="flex flex-wrap items-center justify-center gap-2">
+                            <span className="px-3 py-1 rounded-lg bg-amber-950/80 border border-amber-500/60 text-amber-300 font-mono text-[11px] inline-flex items-center gap-1.5">
+                              <AlertCircle className="w-3.5 h-3.5" />
+                              {cloudQuotaExceeded
+                                ? 'Máy chủ đám mây tạm hết hạn mức miễn phí trong ngày — bài đã lưu trên máy em'
+                                : 'Mạng yếu — bài tạm lưu trên máy em'}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={handleRetryCloudSave}
+                              className="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-cyber font-bold text-[11px] cursor-pointer inline-flex items-center gap-1"
+                            >
+                              <RefreshCw className="w-3 h-3" />
+                              Gửi lại lên Đám mây
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     </div>
 
                     <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
@@ -1433,6 +1646,8 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                           setIsTabFocused(true);
                           setViolationLogs([]);
                           setTabAlertBanner(null);
+                          setShowSubmitConfirmModal(false);
+                          setCloudSaveStatus('idle');
                           setExamStarted(false);
                           setSubmittedResult(null);
                           setMcAnswers({});
@@ -1614,7 +1829,7 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
             submissions={submissions}
             isCloudConnected={isCloudConnected}
             onRefresh={() => {
-              loadSubmissions();
+              refreshSubmissionsFromCloud();
             }}
           />
         )}
@@ -1635,7 +1850,7 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                     BÀN LÀM VIỆC GIÁO VIÊN
                   </h2>
                   <p className="text-xs text-slate-400 mt-1">
-                    Vui lòng nhập mật khẩu bàn giáo viên để xem danh sách bài nộp và chấm điểm các khối 6, 7, 8, 9 &amp; Tin học 11
+                    Vui lòng nhập mật khẩu bàn giáo viên để xem danh sách bài nộp và chấm điểm các khối 6, 7, 8, 9
                   </p>
                 </div>
 
@@ -1666,29 +1881,87 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
               // Teacher Workspace
               <div className="space-y-6">
                 {/* Cloud Sync Status Banner */}
-                <div className="p-3.5 rounded-2xl bg-gradient-to-r from-emerald-950/50 via-slate-900 to-cyan-950/50 border border-emerald-500/50 shadow-[0_0_20px_rgba(16,185,129,0.15)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5">
-                    <div className="p-2 rounded-xl bg-emerald-950 border border-emerald-600 text-emerald-300">
-                      <Cloud className="w-5 h-5 animate-pulse" />
-                    </div>
-                    <div>
-                      <div className="font-cyber font-bold text-xs sm:text-sm text-emerald-300 flex items-center gap-2">
-                        <span>ĐỒNG BỘ ĐÁM MÂY (FIREBASE REALTIME SYNC)</span>
-                        <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                {cloudQuotaExceeded ? (
+                  <div className="p-4 rounded-2xl bg-gradient-to-r from-rose-950/70 via-slate-900 to-amber-950/50 border border-rose-500/70 shadow-[0_0_20px_rgba(244,63,94,0.2)] space-y-2">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <div className="p-2 rounded-xl bg-rose-950 border border-rose-500 text-rose-300 shrink-0">
+                          <AlertCircle className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <div className="font-cyber font-bold text-xs sm:text-sm text-rose-300">
+                            CƠ SỞ DỮ LIỆU FIRESTORE TẠM HẾT HẠN MỨC LƯỢT ĐỌC MIỄN PHÍ HÔM NAY (QUOTA EXCEEDED)
+                          </div>
+                          <p className="text-[11px] sm:text-xs text-slate-300 mt-0.5 leading-relaxed">
+                            Đây là nguyên nhân khiến bài nộp từ máy học sinh chưa thể tải về Bàn giáo viên. Hạn mức miễn phí (gói Spark / Enterprise edition) sẽ tự động khôi phục vào ngày mai.
+                          </p>
+                        </div>
                       </div>
-                      <p className="text-[11px] text-slate-300 mt-0.5">
-                        Giám sát trực tiếp màn hình học sinh đang làm bài &amp; tự động nhận bài nộp theo thời gian thực!
-                      </p>
+                      <a
+                        href={FIRESTORE_UPGRADE_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-cyber font-bold text-[11px] shrink-0 text-center"
+                      >
+                        Nâng cấp / Kiểm tra Firebase
+                      </a>
                     </div>
                   </div>
+                ) : (
+                  <div
+                    className={`p-3.5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                      isCloudConnected
+                        ? 'bg-gradient-to-r from-emerald-950/50 via-slate-900 to-cyan-950/50 border-emerald-500/50 shadow-[0_0_20px_rgba(16,185,129,0.15)]'
+                        : 'bg-gradient-to-r from-amber-950/50 via-slate-900 to-slate-900 border-amber-500/50'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <div
+                        className={`p-2 rounded-xl border ${
+                          isCloudConnected
+                            ? 'bg-emerald-950 border-emerald-600 text-emerald-300'
+                            : 'bg-amber-950 border-amber-600 text-amber-300'
+                        }`}
+                      >
+                        <Cloud className={`w-5 h-5 ${isCloudConnected ? 'animate-pulse' : ''}`} />
+                      </div>
+                      <div>
+                        <div
+                          className={`font-cyber font-bold text-xs sm:text-sm flex items-center gap-2 ${
+                            isCloudConnected ? 'text-emerald-300' : 'text-amber-300'
+                          }`}
+                        >
+                          <span>ĐỒNG BỘ ĐÁM MÂY (FIREBASE REALTIME SYNC)</span>
+                          {isCloudConnected && (
+                            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-slate-300 mt-0.5">
+                          {isCloudConnected
+                            ? 'Giám sát trực tiếp màn hình học sinh đang làm bài & tự động nhận bài nộp theo thời gian thực!'
+                            : 'Kết nối đám mây đang gián đoạn, bấm "Cập nhật bài mới" để thử tải lại dữ liệu.'}
+                        </p>
+                      </div>
+                    </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="px-3 py-1 rounded-full text-[11px] font-cyber font-bold bg-emerald-950 text-emerald-300 border border-emerald-600 flex items-center gap-1.5">
-                      <Wifi className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>KẾT NỐI TRỰC TUYẾN</span>
-                    </span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span
+                        className={`px-3 py-1 rounded-full text-[11px] font-cyber font-bold border flex items-center gap-1.5 ${
+                          isCloudConnected
+                            ? 'bg-emerald-950 text-emerald-300 border-emerald-600'
+                            : 'bg-amber-950 text-amber-300 border-amber-600'
+                        }`}
+                      >
+                        <Wifi
+                          className={`w-3.5 h-3.5 ${
+                            isCloudConnected ? 'text-emerald-400' : 'text-amber-400'
+                          }`}
+                        />
+                        <span>{isCloudConnected ? 'KẾT NỐI TRỰC TUYẾN' : 'CHẾ ĐỘ NGOẠI TUYẾN'}</span>
+                      </span>
+                    </div>
                   </div>
-                </div>
+                )}
 
                 {/* Teacher Workspace Sub-Tabs: Live Monitor vs Submitted Grading */}
                 {(() => {
@@ -1774,7 +2047,7 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                 {teacherSubTab === 'submissions' && (
                   <div className="space-y-6">
                 {/* Stats & Action Toolbar for All Grades */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
                   <div className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800">
                     <div className="text-[10px] font-cyber text-slate-400">TỔNG BÀI NỘP</div>
                     <div className="text-xl font-cyber font-bold text-cyan-300 mt-1">
@@ -1811,13 +2084,6 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                   </div>
 
                   <div className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800">
-                    <div className="text-[10px] font-cyber text-slate-400">TIN HỌC 11 NỘP</div>
-                    <div className="text-xl font-cyber font-bold text-pink-400 mt-1">
-                      {submissions.filter((s) => s.grade === 11).length} bài
-                    </div>
-                  </div>
-
-                  <div className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 col-span-2 sm:col-span-1">
                     <div className="text-[10px] font-cyber text-slate-400">ĐIỂM TN TB</div>
                     <div className="text-xl font-cyber font-bold text-teal-400 mt-1">
                       {submissions.length > 0
@@ -1861,7 +2127,6 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                         <option value={7} className="bg-slate-900 text-slate-100">Khối 7</option>
                         <option value={8} className="bg-slate-900 text-slate-100">Khối 8</option>
                         <option value={9} className="bg-slate-900 text-slate-100">Khối 9</option>
-                        <option value={11} className="bg-slate-900 text-slate-100">Tin học 11</option>
                       </select>
                     </div>
 
@@ -1924,6 +2189,16 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
 
                   <div className="flex items-center gap-2">
                     <button
+                      type="button"
+                      onClick={refreshSubmissionsFromCloud}
+                      disabled={isRefreshingCloud}
+                      className="px-3.5 py-2 rounded-xl bg-cyan-950/80 hover:bg-cyan-900 text-cyan-300 border border-cyan-500/50 text-xs font-cyber transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-60"
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingCloud ? 'animate-spin' : ''}`} />
+                      <span>{isRefreshingCloud ? 'Đang tải...' : 'Cập nhật bài mới'}</span>
+                    </button>
+
+                    <button
                       onClick={handleExportCSV}
                       className="px-3.5 py-2 rounded-xl bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300 border border-emerald-500/50 text-xs font-cyber transition-all cursor-pointer flex items-center gap-1.5"
                     >
@@ -1942,6 +2217,22 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                     </button>
                   </div>
                 </div>
+
+                {teacherToast && (
+                  <div className="p-3 rounded-xl bg-emerald-950/80 border border-emerald-500/60 text-emerald-200 text-xs font-cyber flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                      {teacherToast}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setTeacherToast(null)}
+                      className="text-emerald-400 hover:text-emerald-200 cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
 
                 {/* Submissions Table */}
                 <div className="rounded-2xl bg-slate-900/80 border border-slate-800 overflow-hidden shadow-xl">
@@ -1979,7 +2270,7 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                               <React.Fragment key={sub.id}>
                                 <tr className="hover:bg-slate-800/40 transition-colors">
                                   <td className="p-3.5 font-cyber text-amber-400 font-bold">
-                                    {sub.grade === 11 ? 'Tin học 11' : `Lớp ${sub.grade}`}
+                                    Lớp {sub.grade}
                                   </td>
                                   <td className="p-3.5 font-semibold text-slate-100">
                                     <div>{sub.studentName}</div>
@@ -2273,13 +2564,13 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                                           </button>
                                         </div>
                                       </div>
-                                    </td>
-                                  </tr>
-                                )}
-                              </React.Fragment>
-                            );
-                          })
-                        )}
+                                      </td>
+                                    </tr>
+                                  )}
+                                </React.Fragment>
+                              );
+                            })
+                          )}
                       </tbody>
                     </table>
                   </div>
@@ -2294,7 +2585,7 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                         <div>
                           <div className="flex items-center gap-2">
                             <span className="px-2 py-0.5 rounded bg-amber-950 text-amber-300 font-cyber text-xs border border-amber-800">
-                              {selectedSubmission.grade === 11 ? 'TIN HỌC 11' : `KHỐI ${selectedSubmission.grade}`}
+                              KHỐI {selectedSubmission.grade}
                             </span>
                             <h3 className="font-cyber font-bold text-base text-slate-100">
                               BÀI THI: {selectedSubmission.studentName}
@@ -2768,6 +3059,194 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
           </div>
         )}
       </div>
+
+      {/* =================================================================== */}
+      {/* IN-APP SUBMIT CONFIRMATION MODAL (NEVER BLOCKED BY IFRAME/REPEAT)   */}
+      {/* =================================================================== */}
+      {showSubmitConfirmModal && (() => {
+        const answeredCount = Object.keys(mcAnswers).length;
+        const totalMC = currentExam.multipleChoice.length;
+        const answeredEssayCount = Object.values(essayAnswers).filter((t) => t && t.trim().length > 0).length;
+        const totalEssay = currentExam.essay.length;
+        const nickLabel = studentNickname.trim() ? ` (@${studentNickname.trim()})` : '';
+
+        return (
+          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
+            <div className="w-full max-w-md rounded-2xl bg-slate-900 border border-cyan-500/60 shadow-[0_0_35px_rgba(6,182,212,0.3)] overflow-hidden">
+              <div className="p-4 sm:p-5 border-b border-slate-800 bg-slate-950/90 flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <Send className="w-5 h-5 text-cyan-400" />
+                  <h3 className="font-cyber font-bold text-base text-slate-100">
+                    XÁC NHẬN NỘP BÀI THI
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowSubmitConfirmModal(false)}
+                  disabled={isSubmittingExam}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="p-5 space-y-4 text-xs sm:text-sm">
+                <div className="p-3.5 rounded-xl bg-slate-950/90 border border-slate-800 space-y-1.5">
+                  <div className="text-slate-300">
+                    Thí sinh: <strong className="text-cyan-300">{studentName.trim()}</strong>
+                    <span className="text-amber-300 font-mono text-xs">{nickLabel}</span>
+                  </div>
+                  <div className="text-slate-300">
+                    Môn / Lớp: <strong className="text-slate-100">{getExamSubjectLabel(selectedGrade)}</strong> · Lớp <strong className="text-cyan-300">{studentClass}</strong>
+                  </div>
+                  <div className="text-slate-300 font-mono text-xs">
+                    Trắc nghiệm đã làm: <strong className="text-emerald-400">{answeredCount}/{totalMC} câu</strong>
+                  </div>
+                  {totalEssay > 0 && (
+                    <div className="text-slate-300 font-mono text-xs">
+                      Tự luận đã làm: <strong className="text-purple-300">{answeredEssayCount}/{totalEssay} câu</strong>
+                    </div>
+                  )}
+                </div>
+
+                {(answeredCount < totalMC || (totalEssay > 0 && answeredEssayCount < totalEssay)) && (
+                  <div className="p-3 rounded-xl bg-amber-950/50 border border-amber-500/60 text-amber-200 text-xs space-y-1">
+                    {answeredCount < totalMC && (
+                      <div className="flex items-center gap-1.5">
+                        <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
+                        <span>Em mới chọn {answeredCount}/{totalMC} câu trắc nghiệm (còn {totalMC - answeredCount} câu chưa chọn).</span>
+                      </div>
+                    )}
+                    {totalEssay > 0 && answeredEssayCount < totalEssay && (
+                      <div className="flex items-center gap-1.5">
+                        <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
+                        <span>Em mới làm {answeredEssayCount}/{totalEssay} câu tự luận.</span>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {cooldownRemainingSec > 0 && (
+                  <div className="p-3.5 rounded-xl bg-rose-950/60 border border-rose-500/70 text-rose-200 text-xs space-y-1">
+                    <div className="font-cyber font-bold text-rose-300 flex items-center gap-1.5">
+                      <Clock className="w-4 h-4 text-rose-400 shrink-0" />
+                      <span>GIỚI HẠN NỘP BÀI (5 PHÚT / 1 BÀI)</span>
+                    </div>
+                    <p className="leading-relaxed">
+                      {submitRateLimitError ||
+                        `Để tránh spam làm quá tải hệ thống, mỗi lần nộp bài cần cách nhau tối thiểu 5 phút. Vui lòng chờ thêm ${formatCooldown(cooldownRemainingSec)} nữa.`}
+                    </p>
+                  </div>
+                )}
+
+                <p className="text-slate-300 text-xs leading-relaxed">
+                  Em có chắc chắn muốn nộp bài ngay bây giờ không? Kết quả sẽ được chấm điểm và gửi thẳng về Bàn giáo viên.
+                </p>
+              </div>
+
+              <div className="p-4 border-t border-slate-800 bg-slate-950/90 flex items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setShowSubmitConfirmModal(false)}
+                  disabled={isSubmittingExam}
+                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-cyber cursor-pointer"
+                >
+                  Quay lại kiểm tra
+                </button>
+                <button
+                  type="button"
+                  onClick={confirmAndSubmitExam}
+                  disabled={isSubmittingExam || cooldownRemainingSec > 0}
+                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 hover:brightness-110 text-slate-950 font-cyber font-bold text-xs tracking-wider shadow-[0_0_15px_rgba(6,182,212,0.4)] cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  {isSubmittingExam ? (
+                    <>
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      <span>ĐANG NỘP...</span>
+                    </>
+                  ) : cooldownRemainingSec > 0 ? (
+                    <>
+                      <Clock className="w-3.5 h-3.5" />
+                      <span>CHỜ {formatCooldown(cooldownRemainingSec)}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Send className="w-3.5 h-3.5" />
+                      <span>XÁC NHẬN NỘP BÀI</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* =================================================================== */}
+      {/* IN-APP GRADE SWITCH CONFIRMATION MODAL                              */}
+      {/* =================================================================== */}
+      {pendingGradeSwitch !== null && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
+          <div className="w-full max-w-sm rounded-2xl bg-slate-900 border border-amber-500/60 shadow-2xl overflow-hidden">
+            <div className="p-4 border-b border-slate-800 bg-slate-950/90 font-cyber font-bold text-sm text-amber-300 flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-amber-400" />
+              <span>ĐỔI MÔN / KHỐI LỚP THI?</span>
+            </div>
+            <div className="p-4 text-xs sm:text-sm text-slate-300 leading-relaxed">
+              Em đang trong bài thi hiện tại. Đổi sang {getExamSubjectLabel(pendingGradeSwitch)} sẽ làm mới bài làm chưa nộp của em.
+            </div>
+            <div className="p-3.5 border-t border-slate-800 bg-slate-950/90 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPendingGradeSwitch(null)}
+                className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-cyber cursor-pointer"
+              >
+                Ở lại làm tiếp
+              </button>
+              <button
+                type="button"
+                onClick={() => applyGradeSwitch(pendingGradeSwitch)}
+                className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-cyber font-bold text-xs cursor-pointer"
+              >
+                Đổi môn thi
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* =================================================================== */}
+      {/* IN-APP TEACHER DELETE SUBMISSION MODAL                              */}
+      {/* =================================================================== */}
+      {pendingDeleteSub && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
+          <div className="w-full max-w-sm rounded-2xl bg-slate-900 border border-rose-500/60 shadow-2xl overflow-hidden">
+            <div className="p-4 border-b border-slate-800 bg-slate-950/90 font-cyber font-bold text-sm text-rose-300 flex items-center gap-2">
+              <Trash2 className="w-4 h-4 text-rose-400" />
+              <span>XÁC NHẬN XÓA BÀI NỘP</span>
+            </div>
+            <div className="p-4 text-xs sm:text-sm text-slate-300 leading-relaxed">
+              Thầy có chắc chắn muốn xóa bài thi của học sinh <strong className="text-slate-100">{pendingDeleteSub.name}</strong> khỏi hệ thống không?
+            </div>
+            <div className="p-3.5 border-t border-slate-800 bg-slate-950/90 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPendingDeleteSub(null)}
+                className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-cyber cursor-pointer"
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                onClick={confirmDeleteSubmission}
+                className="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-slate-950 font-cyber font-bold text-xs cursor-pointer"
+              >
+                Xóa bài này
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

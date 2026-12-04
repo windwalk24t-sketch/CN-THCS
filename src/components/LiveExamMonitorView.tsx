@@ -80,7 +80,7 @@ export const LiveExamMonitorView: React.FC<LiveExamMonitorViewProps> = ({
     return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   };
 
-  // Class options dynamically matching selected grade (including 11D1, 11D2 for grade 11)
+  // Class options dynamically matching selected grade
   const classOptions = useMemo(() => {
     if (filterGrade !== 'ALL') {
       const std = getStandardClassesForGrade(filterGrade);
@@ -340,7 +340,6 @@ export const LiveExamMonitorView: React.FC<LiveExamMonitorViewProps> = ({
               <option value={7} className="bg-slate-900">Khối 7</option>
               <option value={8} className="bg-slate-900">Khối 8</option>
               <option value={9} className="bg-slate-900">Khối 9</option>
-              <option value={11} className="bg-slate-900">Tin học 11</option>
             </select>
           </div>
 

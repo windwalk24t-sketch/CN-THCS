@@ -14,12 +14,11 @@ interface CyberHeroProps {
 }
 
 const EXAM_TERMINAL_LOGS = [
-  'ĐANG MỞ ĐỀ ÔN THI CUỐI KÌ: CÔNG NGHỆ 6, 7, 8, 9 & TIN HỌC 11',
+  'ĐANG MỞ ĐỀ ÔN THI CUỐI KÌ: CÔNG NGHỆ 6, 7, 8, 9',
   'CÔNG NGHỆ 6: NHÀ Ở · XÂY DỰNG · NHÀ THÔNG MINH · DINH DƯỠNG (25 CÂU TRẮC NGHIỆM)',
   'CÔNG NGHỆ 7: TRỒNG TRỌT · CHĂM SÓC · PHÒNG TRỪ SÂU BỆNH · THU HOẠCH (25 CÂU TRẮC NGHIỆM)',
   'CÔNG NGHỆ 8: BẢN VẼ KĨ THUẬT · VẬT LIỆU CƠ KHÍ · TRUYỀN ĐỘNG · GIA CÔNG (25 CÂU TRẮC NGHIỆM)',
   'CÔNG NGHỆ 9: THIẾT BỊ ĐIỆN · ĐO LƯỜNG ĐIỆN · ĐỊNH HƯỚNG NGHỀ NGHIỆP (25 CÂU TRẮC NGHIỆM)',
-  'TIN HỌC 11: HỆ ĐIỀU HÀNH · NGUỒN MỞ · NHỊ PHÂN · INTERNET · GIMP (35 CÂU TRẮC NGHIỆM)',
   'TỰ ĐỘNG CHẤM ĐIỂM HỆ 10 · ĐỒNG BỘ KẾT QUẢ VỀ BÀN GIÁO VIÊN & BẢNG VINH DANH',
 ];
 
@@ -62,11 +61,6 @@ export const CyberHero: React.FC<CyberHeroProps> = ({
       label: 'Khối 9',
       topics: 'Thiết bị điện · Đo lường · Nghề nghiệp',
     },
-    {
-      level: 11,
-      label: 'Tin học 11',
-      topics: 'Hệ điều hành · Nhị phân · Internet · GIMP',
-    },
   ];
 
   return (
@@ -94,11 +88,11 @@ export const CyberHero: React.FC<CyberHeroProps> = ({
               <h1 className="font-cyber font-extrabold text-2xl sm:text-4xl lg:text-5xl tracking-tight text-slate-100 leading-tight">
                 ÔN THI CUỐI KÌ
                 <span className="block text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-yellow-300 to-cyan-400 mt-1">
-                  CÔNG NGHỆ 6–9 &amp; TIN HỌC 11
+                  CÔNG NGHỆ THCS 6, 7, 8, 9
                 </span>
               </h1>
               <p className="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
-                Bộ đề ôn thi cuối kì trắc nghiệm chuẩn sách Kết Nối Tri Thức Với Cuộc Sống (Công nghệ 6–9 &amp; Tin học 11). Học sinh nhập họ tên để làm bài trực tuyến; hệ thống tự động chấm điểm hệ 10, hiển thị chi tiết đúng/sai từng câu và gửi kết quả về Bàn giáo viên TỔ STEM FSCBN.
+                Bộ đề ôn thi cuối kì trắc nghiệm chuẩn sách Kết Nối Tri Thức Với Cuộc Sống (Công nghệ 6, 7, 8, 9). Học sinh nhập họ tên để làm bài trực tuyến; hệ thống tự động chấm điểm hệ 10, thống kê số câu đúng/sai và gửi kết quả về Bàn giáo viên TỔ STEM FSCBN.
               </p>
             </div>
 
@@ -119,7 +113,7 @@ export const CyberHero: React.FC<CyberHeroProps> = ({
                 <span>CHỌN NHANH ĐỀ ÔN TẬP THEO KHỐI LỚP:</span>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-2.5">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
                 {gradeConfigs.map((g) => {
                   const isCurrent = selectedGrade === g.level;
                   const examInfo = ALL_GRADE_EXAMS[g.level];
@@ -140,7 +134,7 @@ export const CyberHero: React.FC<CyberHeroProps> = ({
                         <span className={`font-cyber font-bold text-xs sm:text-sm tracking-wider ${
                           isCurrent ? 'text-cyan-300' : 'text-slate-200 group-hover:text-cyan-300'
                         }`}>
-                          {g.level === 11 ? 'TIN HỌC 11' : `LỚP ${g.level}`}
+                          LỚP {g.level}
                         </span>
                         <Award className={`w-3.5 h-3.5 ${isCurrent ? 'text-amber-400' : 'text-slate-600'}`} />
                       </div>

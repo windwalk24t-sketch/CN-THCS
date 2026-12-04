@@ -27,7 +27,6 @@ export const CyberHeader: React.FC<CyberHeaderProps> = ({
     { level: 7, label: 'Khối 7' },
     { level: 8, label: 'Khối 8' },
     { level: 9, label: 'Khối 9' },
-    { level: 11, label: 'Tin học 11' },
   ];
 
   return (

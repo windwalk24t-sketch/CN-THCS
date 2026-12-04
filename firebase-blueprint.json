@@ -6,7 +6,7 @@
       "type": "object",
       "properties": {
         "id": { "type": "string" },
-        "grade": { "type": "number", "enum": [6, 7, 8, 9, 11] },
+        "grade": { "type": "number", "enum": [6, 7, 8, 9] },
         "studentName": { "type": "string" },
         "nickname": { "type": "string" },
         "studentClass": { "type": "string" },
@@ -31,7 +31,7 @@
       "type": "object",
       "properties": {
         "id": { "type": "string", "maxLength": 100, "pattern": "^[a-zA-Z0-9_\\-]+$" },
-        "grade": { "type": "number", "enum": [6, 7, 8, 9, 11] },
+        "grade": { "type": "number", "enum": [6, 7, 8, 9] },
         "studentName": { "type": "string", "maxLength": 120 },
         "nickname": { "type": "string", "maxLength": 80 },
         "studentClass": { "type": "string", "maxLength": 40 },
