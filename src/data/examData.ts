@@ -1,4 +1,4 @@
-import { GradeLevel } from '../types/curriculum';
+import { ExamGradeLevel } from '../types/curriculum';
 
 export interface MultipleChoiceQuestion {
   id: number;
@@ -17,7 +17,7 @@ export interface EssayQuestion {
 }
 
 export interface GradeExamSet {
-  grade: GradeLevel;
+  grade: ExamGradeLevel;
   title: string;
   subTitle: string;
   multipleChoice: MultipleChoiceQuestion[];
@@ -26,7 +26,7 @@ export interface GradeExamSet {
 
 export interface StudentSubmission {
   id: string;
-  grade: GradeLevel;
+  grade: ExamGradeLevel;
   studentName: string;
   nickname?: string;
   studentClass: string;
@@ -51,7 +51,7 @@ export interface TabViolationEvent {
 
 export interface LiveExamSession {
   id: string;
-  grade: GradeLevel;
+  grade: ExamGradeLevel;
   studentName: string;
   nickname?: string;
   studentClass: string;
@@ -1302,9 +1302,417 @@ export const GRADE_9_EXAM: GradeExamSet = {
   essay: [],
 };
 
-export const ALL_GRADE_EXAMS: Record<GradeLevel, GradeExamSet> = {
+// ==========================================
+// TIN HỌC 11 - ÔN THI CUỐI KÌ (35 CÂU TRẮC NGHIỆM)
+// ==========================================
+export const GRADE_11_EXAM: GradeExamSet = {
+  grade: 11,
+  title: 'Tin Học 11 - Ôn Thi Cuối Kì',
+  subTitle: 'Hệ điều hành · Phần mềm nguồn mở · Phần cứng & Nhị phân · Internet & GIMP',
+  multipleChoice: [
+    {
+      id: 1,
+      question: 'Chức năng cơ bản của hệ điều hành là gì?',
+      options: [
+        { key: 'A', text: 'Quản lí tài nguyên máy tính' },
+        { key: 'B', text: 'Thiết kế poster' },
+        { key: 'C', text: 'Soạn bài trình chiếu' },
+        { key: 'D', text: 'Chỉnh sửa ảnh' },
+      ],
+      correctAnswer: 'A',
+    },
+    {
+      id: 2,
+      question: 'Hệ điều hành nào thường được sử dụng trên iPhone?',
+      options: [
+        { key: 'A', text: 'Windows' },
+        { key: 'B', text: 'iOS' },
+        { key: 'C', text: 'Ubuntu' },
+        { key: 'D', text: 'Android' },
+      ],
+      correctAnswer: 'B',
+    },
+    {
+      id: 3,
+      question: 'Phần mềm nào thuộc nhóm phần mềm hệ thống?',
+      options: [
+        { key: 'A', text: 'GIMP' },
+        { key: 'B', text: 'Google Docs' },
+        { key: 'C', text: 'Windows' },
+        { key: 'D', text: 'PowerPoint' },
+      ],
+      correctAnswer: 'C',
+    },
+    {
+      id: 4,
+      question: 'Trong Windows, tổ hợp phím nào dùng để sao chép tệp đã chọn?',
+      options: [
+        { key: 'A', text: 'Ctrl+X' },
+        { key: 'B', text: 'Ctrl+V' },
+        { key: 'C', text: 'Ctrl+Z' },
+        { key: 'D', text: 'Ctrl+C' },
+      ],
+      correctAnswer: 'D',
+    },
+    {
+      id: 5,
+      question: 'Muốn tổ chức các tệp theo từng môn học, nên làm gì?',
+      options: [
+        { key: 'A', text: 'Tạo thư mục riêng cho từng môn' },
+        { key: 'B', text: 'Đổi mọi tệp thành cùng một tên' },
+        { key: 'C', text: 'Xóa phần mở rộng' },
+        { key: 'D', text: 'Đưa tất cả vào thùng rác' },
+      ],
+      correctAnswer: 'A',
+    },
+    {
+      id: 6,
+      question: 'Khi muốn khôi phục tệp vừa xóa vào Recycle Bin, chọn lệnh nào?',
+      options: [
+        { key: 'A', text: 'Rename' },
+        { key: 'B', text: 'Restore' },
+        { key: 'C', text: 'Copy' },
+        { key: 'D', text: 'Properties' },
+      ],
+      correctAnswer: 'B',
+    },
+    {
+      id: 7,
+      question: 'Đặc điểm của phần mềm nguồn mở là gì?',
+      options: [
+        { key: 'A', text: 'Luôn phải trả phí' },
+        { key: 'B', text: 'Không có giấy phép' },
+        { key: 'C', text: 'Cho phép tiếp cận và sửa mã nguồn theo giấy phép' },
+        { key: 'D', text: 'Không được phân phối lại trong mọi trường hợp' },
+      ],
+      correctAnswer: 'C',
+    },
+    {
+      id: 8,
+      question: 'Phần mềm nào sau đây có mã nguồn mở?',
+      options: [
+        { key: 'A', text: 'Microsoft Word' },
+        { key: 'B', text: 'Adobe Photoshop' },
+        { key: 'C', text: 'Microsoft Windows' },
+        { key: 'D', text: 'GIMP' },
+      ],
+      correctAnswer: 'D',
+    },
+    {
+      id: 9,
+      question: 'Ưu điểm của ứng dụng trực tuyến là gì?',
+      options: [
+        { key: 'A', text: 'Có thể sử dụng qua trình duyệt trên nhiều thiết bị phù hợp' },
+        { key: 'B', text: 'Không bao giờ cần Internet' },
+        { key: 'C', text: 'Không có rủi ro bảo mật' },
+        { key: 'D', text: 'Luôn hoạt động nhanh hơn phần mềm cài đặt' },
+      ],
+      correctAnswer: 'A',
+    },
+    {
+      id: 10,
+      question: 'Bộ phận thực hiện các lệnh và xử lí dữ liệu là gì?',
+      options: [
+        { key: 'A', text: 'RAM' },
+        { key: 'B', text: 'CPU' },
+        { key: 'C', text: 'Màn hình' },
+        { key: 'D', text: 'Ổ cứng' },
+      ],
+      correctAnswer: 'B',
+    },
+    {
+      id: 11,
+      question: 'Dữ liệu trong RAM thông thường sẽ thế nào khi mất điện?',
+      options: [
+        { key: 'A', text: 'Tự in ra giấy' },
+        { key: 'B', text: 'Luôn được giữ nguyên' },
+        { key: 'C', text: 'Bị mất' },
+        { key: 'D', text: 'Tự chuyển vào ROM' },
+      ],
+      correctAnswer: 'C',
+    },
+    {
+      id: 12,
+      question: 'Số nhị phân 101101 có giá trị thập phân bằng bao nhiêu?',
+      options: [
+        { key: 'A', text: '41' },
+        { key: 'B', text: '43' },
+        { key: 'C', text: '44' },
+        { key: 'D', text: '45' },
+      ],
+      correctAnswer: 'D',
+    },
+    {
+      id: 13,
+      question: 'Kết quả phép cộng nhị phân 1011 + 110 là gì?',
+      options: [
+        { key: 'A', text: '10001' },
+        { key: 'B', text: '1111' },
+        { key: 'C', text: '10101' },
+        { key: 'D', text: '10011' },
+      ],
+      correctAnswer: 'A',
+    },
+    {
+      id: 14,
+      question: 'Mạch AND cho kết quả 1 khi nào?',
+      options: [
+        { key: 'A', text: 'Ít nhất một đầu vào bằng 1' },
+        { key: 'B', text: 'Cả hai đầu vào bằng 1' },
+        { key: 'C', text: 'Cả hai đầu vào bằng 0' },
+        { key: 'D', text: 'Hai đầu vào khác nhau' },
+      ],
+      correctAnswer: 'B',
+    },
+    {
+      id: 15,
+      question: 'Thiết bị nào có chức năng đưa hình ảnh vào máy tính?',
+      options: [
+        { key: 'A', text: 'Máy chiếu' },
+        { key: 'B', text: 'Loa' },
+        { key: 'C', text: 'Máy quét' },
+        { key: 'D', text: 'Máy in' },
+      ],
+      correctAnswer: 'C',
+    },
+    {
+      id: 16,
+      question: 'Thông số 1920 × 1080 của màn hình biểu thị điều gì?',
+      options: [
+        { key: 'A', text: 'Kích thước đường chéo' },
+        { key: 'B', text: 'Tần số quét' },
+        { key: 'C', text: 'Độ sáng' },
+        { key: 'D', text: 'Độ phân giải' },
+      ],
+      correctAnswer: 'D',
+    },
+    {
+      id: 17,
+      question: 'Cổng HDMI thường dùng để truyền tín hiệu gì?',
+      options: [
+        { key: 'A', text: 'Hình ảnh và âm thanh số' },
+        { key: 'B', text: 'Chỉ dữ liệu bàn phím' },
+        { key: 'C', text: 'Chỉ nguồn điện' },
+        { key: 'D', text: 'Chỉ tín hiệu chuột' },
+      ],
+      correctAnswer: 'A',
+    },
+    {
+      id: 18,
+      question: 'Dịch vụ nào hỗ trợ lưu trữ tệp trực tuyến?',
+      options: [
+        { key: 'A', text: 'Paint' },
+        { key: 'B', text: 'Google Drive' },
+        { key: 'C', text: 'Calculator' },
+        { key: 'D', text: 'Notepad' },
+      ],
+      correctAnswer: 'B',
+    },
+    {
+      id: 19,
+      question: 'Muốn bạn chỉ đọc tài liệu trên Google Drive, nên cấp quyền nào?',
+      options: [
+        { key: 'A', text: 'Editor' },
+        { key: 'B', text: 'Owner' },
+        { key: 'C', text: 'Viewer' },
+        { key: 'D', text: 'Commenter' },
+      ],
+      correctAnswer: 'C',
+    },
+    {
+      id: 20,
+      question: 'Khi làm bài nhóm, muốn các thành viên cùng sửa tài liệu, nên cấp quyền nào cho họ?',
+      options: [
+        { key: 'A', text: 'Viewer' },
+        { key: 'B', text: 'Không cấp quyền' },
+        { key: 'C', text: 'Commenter' },
+        { key: 'D', text: 'Editor' },
+      ],
+      correctAnswer: 'D',
+    },
+    {
+      id: 21,
+      question: 'Muốn tìm chính xác cụm từ an toàn mạng, nên nhập gì?',
+      options: [
+        { key: 'A', text: '"an toàn mạng"' },
+        { key: 'B', text: 'an + toàn + mạng bất kỳ' },
+        { key: 'C', text: 'Chỉ từ mạng' },
+        { key: 'D', text: 'Một địa chỉ email' },
+      ],
+      correctAnswer: 'A',
+    },
+    {
+      id: 22,
+      question: 'Cú pháp nào giúp tìm tài liệu PDF về hệ điều hành?',
+      options: [
+        { key: 'A', text: 'hệ điều hành site:pdf' },
+        { key: 'B', text: 'hệ điều hành filetype:pdf' },
+        { key: 'C', text: 'hệ điều hành @pdf' },
+        { key: 'D', text: 'hệ điều hành #pdf' },
+      ],
+      correctAnswer: 'B',
+    },
+    {
+      id: 23,
+      question: 'Khi tìm thông tin phục vụ học tập, nên ưu tiên nguồn nào?',
+      options: [
+        { key: 'A', text: 'Bài đăng không rõ tác giả' },
+        { key: 'B', text: 'Tin đồn trên mạng' },
+        { key: 'C', text: 'Trang chính thức có thông tin kiểm chứng được' },
+        { key: 'D', text: 'Quảng cáo giật gân' },
+      ],
+      correctAnswer: 'C',
+    },
+    {
+      id: 24,
+      question: 'Trong Gmail, nhãn (label) có tác dụng gì?',
+      options: [
+        { key: 'A', text: 'Xóa tài khoản' },
+        { key: 'B', text: 'Tăng dung lượng RAM' },
+        { key: 'C', text: 'Đổi mật khẩu' },
+        { key: 'D', text: 'Phân loại và tổ chức thư' },
+      ],
+      correctAnswer: 'D',
+    },
+    {
+      id: 25,
+      question: 'Muốn tìm thư Gmail có tệp đính kèm, có thể dùng cú pháp nào?',
+      options: [
+        { key: 'A', text: 'has:attachment' },
+        { key: 'B', text: 'is:photo' },
+        { key: 'C', text: 'file:all' },
+        { key: 'D', text: 'label:internet' },
+      ],
+      correctAnswer: 'A',
+    },
+    {
+      id: 26,
+      question: 'Khi đăng bài chỉ muốn bạn bè xem, nên làm gì?',
+      options: [
+        { key: 'A', text: 'Đặt chế độ công khai' },
+        { key: 'B', text: 'Chọn đối tượng xem là bạn bè' },
+        { key: 'C', text: 'Chia sẻ mật khẩu' },
+        { key: 'D', text: 'Tắt toàn bộ bảo mật' },
+      ],
+      correctAnswer: 'B',
+    },
+    {
+      id: 27,
+      question: 'Nhận được tin nhắn yêu cầu chuyển tiền gấp từ tài khoản của bạn, nên làm gì?',
+      options: [
+        { key: 'A', text: 'Chuyển ngay' },
+        { key: 'B', text: 'Gửi mã OTP' },
+        { key: 'C', text: 'Liên hệ qua kênh đáng tin cậy để xác minh' },
+        { key: 'D', text: 'Đăng công khai thông tin ngân hàng' },
+      ],
+      correctAnswer: 'C',
+    },
+    {
+      id: 28,
+      question: 'Biện pháp nào tăng bảo mật tài khoản?',
+      options: [
+        { key: 'A', text: 'Dùng chung mật khẩu' },
+        { key: 'B', text: 'Công khai mã OTP' },
+        { key: 'C', text: 'Dùng ngày sinh làm mật khẩu' },
+        { key: 'D', text: 'Bật xác thực hai yếu tố' },
+      ],
+      correctAnswer: 'D',
+    },
+    {
+      id: 29,
+      question: 'Khi bị quấy rối trên mạng, học sinh nên làm gì?',
+      options: [
+        { key: 'A', text: 'Lưu bằng chứng, chặn và báo người đáng tin cậy' },
+        { key: 'B', text: 'Đáp trả bằng lời xúc phạm' },
+        { key: 'C', text: 'Công khai địa chỉ nhà' },
+        { key: 'D', text: 'Gửi mật khẩu cho người quấy rối' },
+      ],
+      correctAnswer: 'A',
+    },
+    {
+      id: 30,
+      question: 'GIMP là phần mềm dùng chủ yếu để làm gì?',
+      options: [
+        { key: 'A', text: 'Quản lí cơ sở dữ liệu' },
+        { key: 'B', text: 'Chỉnh sửa ảnh' },
+        { key: 'C', text: 'Lập bảng tính' },
+        { key: 'D', text: 'Quét virus' },
+      ],
+      correctAnswer: 'B',
+    },
+    {
+      id: 31,
+      question: 'Định dạng dự án gốc của GIMP giúp lưu các lớp ảnh là gì?',
+      options: [
+        { key: 'A', text: 'JPG' },
+        { key: 'B', text: 'MP3' },
+        { key: 'C', text: 'XCF' },
+        { key: 'D', text: 'TXT' },
+      ],
+      correctAnswer: 'C',
+    },
+    {
+      id: 32,
+      question: 'Muốn tạo tệp ảnh PNG từ dự án GIMP, nên sử dụng chức năng nào?',
+      options: [
+        { key: 'A', text: 'Open' },
+        { key: 'B', text: 'Undo' },
+        { key: 'C', text: 'New' },
+        { key: 'D', text: 'Export As' },
+      ],
+      correctAnswer: 'D',
+    },
+    {
+      id: 33,
+      question: 'Công cụ Rectangle Select dùng để làm gì?',
+      options: [
+        { key: 'A', text: 'Tạo vùng chọn hình chữ nhật' },
+        { key: 'B', text: 'Xoay toàn bộ ảnh' },
+        { key: 'C', text: 'Tăng độ sáng' },
+        { key: 'D', text: 'Vẽ đường cong' },
+      ],
+      correctAnswer: 'A',
+    },
+    {
+      id: 34,
+      question: 'Muốn chọn vùng có hình dạng bất kì bằng cách vạch đường bao, dùng công cụ nào?',
+      options: [
+        { key: 'A', text: 'Ellipse Select' },
+        { key: 'B', text: 'Free Select' },
+        { key: 'C', text: 'Zoom' },
+        { key: 'D', text: 'Move' },
+      ],
+      correctAnswer: 'B',
+    },
+    {
+      id: 35,
+      question: 'Muốn làm ảnh tối trở nên sáng hơn, có thể dùng công cụ nào?',
+      options: [
+        { key: 'A', text: 'Crop' },
+        { key: 'B', text: 'Text' },
+        { key: 'C', text: 'Brightness-Contrast' },
+        { key: 'D', text: 'Rotate' },
+      ],
+      correctAnswer: 'C',
+    },
+  ],
+  essay: [],
+};
+
+export const ALL_EXAM_GRADES: ExamGradeLevel[] = [6, 7, 8, 9, 11];
+
+export function getExamSubjectLabel(grade: ExamGradeLevel): string {
+  return grade === 11 ? 'Tin học 11' : `Công nghệ ${grade}`;
+}
+
+export function getExamShortLabel(grade: ExamGradeLevel): string {
+  return grade === 11 ? 'Tin học 11' : `Khối ${grade}`;
+}
+
+export const ALL_GRADE_EXAMS: Record<ExamGradeLevel, GradeExamSet> = {
   6: GRADE_6_EXAM,
   7: GRADE_7_EXAM,
   8: GRADE_8_EXAM,
   9: GRADE_9_EXAM,
+  11: GRADE_11_EXAM,
 };

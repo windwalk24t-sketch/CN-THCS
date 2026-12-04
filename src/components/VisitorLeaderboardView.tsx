@@ -1,8 +1,10 @@
 import React, { useState, useMemo } from 'react';
-import { GradeLevel } from '../types/curriculum';
+import { ExamGradeLevel } from '../types/curriculum';
 import {
   StudentSubmission,
   ALL_GRADE_EXAMS,
+  ALL_EXAM_GRADES,
+  getExamShortLabel,
   RankTier,
   RANK_TIER_CONFIG,
   getSubmissionDisplayScore,
@@ -43,7 +45,7 @@ export const VisitorLeaderboardView: React.FC<VisitorLeaderboardViewProps> = ({
   onRefresh,
 }) => {
   // Filters & Search
-  const [selectedGrade, setSelectedGrade] = useState<'ALL' | GradeLevel>('ALL');
+  const [selectedGrade, setSelectedGrade] = useState<'ALL' | ExamGradeLevel>('ALL');
   const [selectedClass, setSelectedClass] = useState<string>('ALL');
   const [selectedTier, setSelectedTier] = useState<'ALL' | RankTier>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
@@ -72,7 +74,7 @@ export const VisitorLeaderboardView: React.FC<VisitorLeaderboardViewProps> = ({
         classes: [...standard, ...extra],
       };
     } else {
-      const groups = ([6, 7, 8, 9] as GradeLevel[]).map((g) => {
+      const groups = ALL_EXAM_GRADES.map((g) => {
         const standard = defaultSuffixes.map((s) => `${g}${s}`);
         const extra = Array.from(
           new Set(
@@ -378,7 +380,7 @@ export const VisitorLeaderboardView: React.FC<VisitorLeaderboardViewProps> = ({
             >
               TẤT CẢ CÁC KHỐI
             </button>
-            {([6, 7, 8, 9] as GradeLevel[]).map((g) => (
+            {ALL_EXAM_GRADES.map((g) => (
               <button
                 key={g}
                 onClick={() => {
@@ -393,7 +395,7 @@ export const VisitorLeaderboardView: React.FC<VisitorLeaderboardViewProps> = ({
                     : 'bg-slate-950 text-slate-400 hover:text-slate-200 border border-slate-800'
                 }`}
               >
-                KHỐI {g}
+                {g === 11 ? 'TIN HỌC 11' : `KHỐI ${g}`}
               </button>
             ))}
           </div>
@@ -437,7 +439,7 @@ export const VisitorLeaderboardView: React.FC<VisitorLeaderboardViewProps> = ({
                 ? visitorClassOptions.groups.map((grp) => (
                     <optgroup
                       key={grp.grade}
-                      label={`--- Khối ${grp.grade} ---`}
+                      label={`--- ${getExamShortLabel(grp.grade)} ---`}
                       className="bg-slate-900 text-cyan-400 font-bold"
                     >
                       {grp.classes.map((cls) => (
@@ -524,7 +526,7 @@ export const VisitorLeaderboardView: React.FC<VisitorLeaderboardViewProps> = ({
           </div>
 
           {selectedGrade !== 'ALL' && (
-            <span className="text-cyan-400 font-cyber">Khối {selectedGrade}</span>
+            <span className="text-cyan-400 font-cyber">{getExamShortLabel(selectedGrade)}</span>
           )}
         </div>
       </div>
@@ -618,7 +620,7 @@ export const VisitorLeaderboardView: React.FC<VisitorLeaderboardViewProps> = ({
                       {/* Grade */}
                       <td className="py-3 px-3 sm:px-4 text-center">
                         <span className="px-2 py-0.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-300 font-mono text-xs font-bold">
-                          Lớp {sub.grade}
+                          {sub.grade === 11 ? 'Tin 11' : `Lớp ${sub.grade}`}
                         </span>
                       </td>
 
@@ -719,7 +721,7 @@ export const VisitorLeaderboardView: React.FC<VisitorLeaderboardViewProps> = ({
                       CHẾ ĐỘ XEM CHỈ ĐỌC · KHÁCH THAM QUAN
                     </span>
                     <span className="text-xs text-slate-400 font-mono">
-                      Khối {viewingSubmission.grade}
+                      {getExamShortLabel(viewingSubmission.grade)}
                     </span>
                   </div>
                   <h3 className="font-cyber font-bold text-base sm:text-lg text-slate-100 flex items-center gap-2">

@@ -1,4 +1,5 @@
 export type GradeLevel = 6 | 7 | 8 | 9;
+export type ExamGradeLevel = GradeLevel | 11;
 
 export interface QuizQuestion {
   question: string;

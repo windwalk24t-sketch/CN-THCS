@@ -21,7 +21,7 @@ service cloud.firestore {
           'tabSwitchCount', 'isTabFocused', 'violationLogs', 'status'
         ])
         && data.id is string && data.id.size() > 0 && data.id.size() <= 100
-        && data.grade in [6, 7, 8, 9]
+        && data.grade in [6, 7, 8, 9, 11]
         && data.studentName is string && data.studentName.size() > 0 && data.studentName.size() <= 120
         && (!('nickname' in data) || (data.nickname is string && data.nickname.size() <= 80))
         && data.studentClass is string && data.studentClass.size() > 0 && data.studentClass.size() <= 40

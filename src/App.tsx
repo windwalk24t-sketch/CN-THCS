@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { GradeLevel } from './types/curriculum';
+import { ExamGradeLevel } from './types/curriculum';
 import { CyberHeader } from './components/CyberHeader';
 import { CyberHero } from './components/CyberHero';
 import { CyberFooter } from './components/CyberFooter';
@@ -10,8 +10,8 @@ import { toggleSound, isSoundEnabled, playCyberBeep } from './utils/audio';
 import { BookOpen, Bot, Layers, Sparkles } from 'lucide-react';
 
 export default function App() {
-  // Focus on Final Exam Review (Ôn thi cuối kì) for Công nghệ 6, 7, 8, 9 + STEM Robot Lab & Simulators
-  const [selectedGrade, setSelectedGrade] = useState<GradeLevel>(6);
+  // Focus on Final Exam Review (Ôn thi cuối kì) for Công nghệ 6, 7, 8, 9 & Tin học 11 + STEM Robot Lab
+  const [selectedGrade, setSelectedGrade] = useState<ExamGradeLevel>(6);
   const [activeSection, setActiveSection] = useState<'all' | 'exam' | 'stem_lab'>('all');
   const [soundActive, setSoundActive] = useState(isSoundEnabled());
   const [isQRModalOpen, setIsQRModalOpen] = useState(false);
@@ -85,7 +85,7 @@ export default function App() {
                 }`}
               >
                 <BookOpen className="w-3.5 h-3.5" />
-                <span>Ôn Thi Cuối Kì (Khối 6-9)</span>
+                <span>Ôn Thi Cuối Kì (6-9 &amp; Tin 11)</span>
               </button>
 
               <button

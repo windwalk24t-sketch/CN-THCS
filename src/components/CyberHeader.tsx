@@ -1,11 +1,11 @@
 import React from 'react';
-import { GradeLevel } from '../types/curriculum';
+import { ExamGradeLevel } from '../types/curriculum';
 import { Volume2, VolumeX, Award, QrCode, Bot, Zap } from 'lucide-react';
 import { playCyberBeep } from '../utils/audio';
 
 interface CyberHeaderProps {
-  currentGrade: GradeLevel;
-  onSelectGrade: (grade: GradeLevel) => void;
+  currentGrade: ExamGradeLevel;
+  onSelectGrade: (grade: ExamGradeLevel) => void;
   soundEnabled: boolean;
   onToggleSound: () => void;
   onOpenQRModal: () => void;
@@ -22,11 +22,12 @@ export const CyberHeader: React.FC<CyberHeaderProps> = ({
   onJumpToSTEMLab,
   onOpenLesson,
 }) => {
-  const grades: { level: GradeLevel; label: string }[] = [
+  const grades: { level: ExamGradeLevel; label: string }[] = [
     { level: 6, label: 'Khối 6' },
     { level: 7, label: 'Khối 7' },
     { level: 8, label: 'Khối 8' },
     { level: 9, label: 'Khối 9' },
+    { level: 11, label: 'Tin học 11' },
   ];
 
   return (

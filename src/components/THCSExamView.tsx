@@ -1,7 +1,10 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { GradeLevel } from '../types/curriculum';
+import { ExamGradeLevel } from '../types/curriculum';
 import {
   ALL_GRADE_EXAMS,
+  ALL_EXAM_GRADES,
+  getExamSubjectLabel,
+  getExamShortLabel,
   StudentSubmission,
   LiveExamSession,
   TabViolationEvent,
@@ -55,9 +58,9 @@ import { VisitorLeaderboardView } from './VisitorLeaderboardView';
 import { LiveExamMonitorView } from './LiveExamMonitorView';
 
 interface THCSExamViewProps {
-  initialGrade?: GradeLevel;
-  selectedGrade?: GradeLevel;
-  onSelectGrade?: (grade: GradeLevel) => void;
+  initialGrade?: ExamGradeLevel;
+  selectedGrade?: ExamGradeLevel;
+  onSelectGrade?: (grade: ExamGradeLevel) => void;
   onBackToCurriculum?: () => void;
 }
 
@@ -71,7 +74,7 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
   const [activeTab, setActiveTab] = useState<'student' | 'visitor' | 'teacher'>('student');
 
   // Selected Grade for the exam
-  const [selectedGrade, setSelectedGrade] = useState<GradeLevel>(
+  const [selectedGrade, setSelectedGrade] = useState<ExamGradeLevel>(
     propSelectedGrade ?? initialGrade
   );
   const currentExam = ALL_GRADE_EXAMS[selectedGrade];
@@ -106,7 +109,7 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
   const [expandedTableSubId, setExpandedTableSubId] = useState<string | null>(null);
 
   // Teacher Filter
-  const [filterGrade, setFilterGrade] = useState<'ALL' | GradeLevel>('ALL');
+  const [filterGrade, setFilterGrade] = useState<'ALL' | ExamGradeLevel>('ALL');
   const [filterClass, setFilterClass] = useState('ALL');
   const [searchStudent, setSearchStudent] = useState('');
 
@@ -400,7 +403,7 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
   }, [propSelectedGrade]);
 
   // Student switch grade before starting
-  const handleSelectGradeTab = (grade: GradeLevel) => {
+  const handleSelectGradeTab = (grade: ExamGradeLevel) => {
     if (examStarted && !submittedResult) {
       isSubmittingPromptRef.current = true;
       const ok = window.confirm('Em đang trong bài thi. Đổi khối lớp sẽ làm mới bài làm của em?');
@@ -491,7 +494,7 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
     const totalEssay = currentExam.essay.length;
 
     const nickLabel = studentNickname.trim() ? ` (${studentNickname.trim()})` : '';
-    let confirmMsg = `Thí sinh ${studentName}${nickLabel} - Lớp ${studentClass} (Khối ${selectedGrade}) có chắc chắn muốn nộp bài?`;
+    let confirmMsg = `Thí sinh ${studentName}${nickLabel} - Lớp ${studentClass} (${getExamSubjectLabel(selectedGrade)}) có chắc chắn muốn nộp bài?`;
     if (answeredCount < totalMC) {
       confirmMsg += `\n⚠️ Trắc nghiệm: Em mới làm ${answeredCount}/${totalMC} câu!`;
     }
@@ -643,7 +646,7 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
     submissions.forEach((sub, idx) => {
       const row = [
         idx + 1,
-        `"Lớp ${sub.grade}"`,
+        sub.grade === 11 ? '"Tin học 11"' : `"Lớp ${sub.grade}"`,
         `"${sub.studentName}"`,
         `"${sub.nickname || 'cute student'}"`,
         `"${sub.studentClass}"`,
@@ -687,7 +690,7 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
         classes: [...standard, ...extra],
       };
     } else {
-      const groups = ([6, 7, 8, 9] as GradeLevel[]).map((g) => {
+      const groups = ALL_EXAM_GRADES.map((g) => {
         const standard = defaultSuffixes.map((s) => `${g}${s}`);
         const extra = Array.from(
           new Set(
@@ -733,7 +736,7 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="px-2 py-0.5 rounded text-[10px] font-cyber font-semibold bg-cyan-950 text-cyan-300 border border-cyan-800">
-                  CÔNG NGHỆ THCS
+                  CÔNG NGHỆ &amp; TIN HỌC
                 </span>
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-cyber font-medium bg-emerald-950/90 text-emerald-300 border border-emerald-600/80 flex items-center gap-1 shadow-[0_0_10px_rgba(16,185,129,0.2)]">
                   <Cloud className="w-3 h-3 text-emerald-400" />
@@ -741,11 +744,11 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                   <span>ĐỒNG BỘ ĐÁM MÂY LIÊN MÁY TỨC THÌ</span>
                 </span>
                 <h1 className="font-cyber font-bold text-lg sm:text-xl text-slate-100 tracking-wide w-full sm:w-auto">
-                  ÔN THI CUỐI KÌ CÔNG NGHỆ THCS (LỚP 6 · 7 · 8 · 9)
+                  ÔN THI CUỐI KÌ CÔNG NGHỆ 6–9 &amp; TIN HỌC 11
                 </h1>
               </div>
               <p className="text-xs text-slate-400 mt-0.5">
-                Bộ đề ôn thi cuối kì 25 câu trắc nghiệm chuẩn sách Kết Nối Tri Thức · Tự động chấm điểm hệ 10 &amp; đồng bộ về Bàn giáo viên TỔ STEM FSCBN
+                Bộ đề ôn thi cuối kì trắc nghiệm chuẩn sách Kết Nối Tri Thức · Tự động chấm điểm hệ 10 &amp; đồng bộ về Bàn giáo viên TỔ STEM FSCBN
               </p>
             </div>
           </div>
@@ -809,16 +812,16 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
           </div>
         </div>
 
-        {/* Grade Selector Tabs for Exam (6, 7, 8, 9) */}
+        {/* Grade Selector Tabs for Exam (6, 7, 8, 9, Tin 11) */}
         {activeTab === 'student' && !examStarted && (
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-2xl bg-slate-900/80 border border-slate-800">
             <div className="flex items-center gap-2 text-xs font-cyber text-slate-300">
               <Sparkles className="w-4 h-4 text-amber-400" />
-              <span>CHỌN KHỐI LỚP ÔN THI:</span>
+              <span>CHỌN MÔN / KHỐI LỚP ÔN THI:</span>
             </div>
 
             <div className="flex items-center gap-1.5 overflow-x-auto">
-              {([6, 7, 8, 9] as GradeLevel[]).map((g) => {
+              {ALL_EXAM_GRADES.map((g) => {
                 const isCurrent = selectedGrade === g;
                 return (
                   <button
@@ -830,7 +833,7 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                         : 'bg-slate-950/70 text-slate-400 hover:text-slate-200 hover:bg-slate-900 border border-slate-800'
                     }`}
                   >
-                    <span>LỚP {g}</span>
+                    <span>{g === 11 ? 'TIN HỌC 11' : `LỚP ${g}`}</span>
                     <span className="text-[10px] opacity-75 font-mono">
                       {ALL_GRADE_EXAMS[g].essay.length > 0
                         ? `(${ALL_GRADE_EXAMS[g].multipleChoice.length} TN + ${ALL_GRADE_EXAMS[g].essay.length} TL)`
@@ -864,7 +867,7 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                   <p className="text-xs text-slate-400">
                     {currentExam.essay.length > 0
                       ? `Cấu trúc đề: ${currentExam.multipleChoice.length} câu trắc nghiệm khách quan + ${currentExam.essay.length} câu tự luận trọng tâm`
-                      : `Cấu trúc đề: ${currentExam.multipleChoice.length} câu trắc nghiệm khách quan (Thang điểm 10 · 0.4 điểm/câu)`}
+                      : `Cấu trúc đề: ${currentExam.multipleChoice.length} câu trắc nghiệm khách quan (Thang điểm 10 · ${(10 / currentExam.multipleChoice.length).toFixed(2)} điểm/câu)`}
                   </p>
                 </div>
 
@@ -916,17 +919,18 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-cyber text-slate-300 mb-1.5">
-                        KHỐI LỚP THI
+                        MÔN / KHỐI LỚP THI
                       </label>
                       <select
                         value={selectedGrade}
-                        onChange={(e) => setSelectedGrade(parseInt(e.target.value) as GradeLevel)}
+                        onChange={(e) => setSelectedGrade(parseInt(e.target.value) as ExamGradeLevel)}
                         className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-400 text-slate-100 text-sm outline-none transition-colors"
                       >
                         <option value={6}>Công nghệ 6</option>
                         <option value={7}>Công nghệ 7</option>
                         <option value={8}>Công nghệ 8</option>
                         <option value={9}>Công nghệ 9</option>
+                        <option value={11}>Tin học 11</option>
                       </select>
                     </div>
 
@@ -966,7 +970,9 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                     className="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 hover:brightness-110 text-slate-950 font-cyber font-bold text-sm tracking-wider shadow-[0_0_20px_rgba(6,182,212,0.4)] transition-all cursor-pointer flex items-center justify-center gap-2"
                   >
                     <Sparkles className="w-4 h-4" />
-                    BẮT ĐẦU LÀM BÀI THI LỚP {selectedGrade}
+                    {selectedGrade === 11
+                      ? 'BẮT ĐẦU LÀM BÀI THI TIN HỌC 11'
+                      : `BẮT ĐẦU LÀM BÀI THI LỚP ${selectedGrade}`}
                   </button>
                 </form>
               </div>
@@ -979,7 +985,7 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                 <div className="sticky top-16 z-30 p-3 sm:p-4 rounded-2xl bg-slate-950/95 backdrop-blur-md border border-cyan-500/50 shadow-[0_0_25px_rgba(6,182,212,0.25)] flex flex-wrap items-center justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                     <span className="font-cyber font-bold text-sm text-cyan-300">
-                      Lớp {selectedGrade} · Thí sinh: {studentName}{' '}
+                      {getExamSubjectLabel(selectedGrade)} · Thí sinh: {studentName}{' '}
                       <span className="text-amber-300 font-normal font-mono text-xs">
                         (@{studentNickname.trim() || 'cute student'})
                       </span>{' '}
@@ -1326,7 +1332,7 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                     </div>
                     <div>
                       <h2 className="font-cyber font-bold text-2xl sm:text-3xl text-slate-100">
-                        BÀI THI CÔNG NGHỆ {submittedResult.grade} ĐÃ NỘP THÀNH CÔNG!
+                        BÀI THI {getExamSubjectLabel(submittedResult.grade).toUpperCase()} ĐÃ NỘP THÀNH CÔNG!
                       </h2>
                       <p className="text-xs sm:text-sm text-slate-300 mt-1.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
                         <span>
@@ -1687,7 +1693,7 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                             </span>
                             <h3 className="font-cyber font-bold text-sm sm:text-base text-purple-200 flex items-center gap-2">
                               <BookOpen className="w-5 h-5 text-purple-400" />
-                              GỢI Ý ĐÁP ÁN TỰ LUẬN TRỌNG TÂM CÔNG NGHỆ {submittedResult.grade}
+                              GỢI Ý ĐÁP ÁN TỰ LUẬN TRỌNG TÂM {getExamSubjectLabel(submittedResult.grade).toUpperCase()}
                             </h3>
                           </div>
                           <p className="text-xs text-slate-300 mt-1">
@@ -1854,7 +1860,7 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                     BÀN LÀM VIỆC GIÁO VIÊN
                   </h2>
                   <p className="text-xs text-slate-400 mt-1">
-                    Vui lòng nhập mật khẩu bàn giáo viên để xem danh sách bài nộp và chấm điểm các khối 6, 7, 8, 9
+                    Vui lòng nhập mật khẩu bàn giáo viên để xem danh sách bài nộp và chấm điểm các khối 6, 7, 8, 9 &amp; Tin học 11
                   </p>
                 </div>
 
@@ -1992,8 +1998,8 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                 {/* SUBTAB 2: SUBMITTED EXAMS & GRADING */}
                 {teacherSubTab === 'submissions' && (
                   <div className="space-y-6">
-                {/* Stats & Action Toolbar for All 4 Grades */}
-                <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
+                {/* Stats & Action Toolbar for All Grades */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
                   <div className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800">
                     <div className="text-[10px] font-cyber text-slate-400">TỔNG BÀI NỘP</div>
                     <div className="text-xl font-cyber font-bold text-cyan-300 mt-1">
@@ -2029,6 +2035,13 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                     </div>
                   </div>
 
+                  <div className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800">
+                    <div className="text-[10px] font-cyber text-slate-400">TIN HỌC 11 NỘP</div>
+                    <div className="text-xl font-cyber font-bold text-pink-400 mt-1">
+                      {submissions.filter((s) => s.grade === 11).length} bài
+                    </div>
+                  </div>
+
                   <div className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 col-span-2 sm:col-span-1">
                     <div className="text-[10px] font-cyber text-slate-400">ĐIỂM TN TB</div>
                     <div className="text-xl font-cyber font-bold text-teal-400 mt-1">
@@ -2055,7 +2068,7 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                           const val =
                             e.target.value === 'ALL'
                               ? 'ALL'
-                              : (parseInt(e.target.value) as GradeLevel);
+                              : (parseInt(e.target.value) as ExamGradeLevel);
                           setFilterGrade(val);
                           // Auto reset class if the class doesn't belong to the newly selected grade
                           if (
@@ -2073,6 +2086,7 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                         <option value={7} className="bg-slate-900 text-slate-100">Khối 7</option>
                         <option value={8} className="bg-slate-900 text-slate-100">Khối 8</option>
                         <option value={9} className="bg-slate-900 text-slate-100">Khối 9</option>
+                        <option value={11} className="bg-slate-900 text-slate-100">Tin học 11</option>
                       </select>
                     </div>
 
@@ -2088,13 +2102,13 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                         <option value="ALL" className="bg-slate-900 text-slate-100">
                           {filterGrade === 'ALL'
                             ? 'Tất cả các lớp (A1 → A5)'
-                            : `Tất cả lớp Khối ${filterGrade} (A1 → A5)`}
+                            : `Tất cả lớp ${getExamShortLabel(filterGrade)} (A1 → A5)`}
                         </option>
                         {teacherClassOptions.isGrouped && teacherClassOptions.groups
                           ? teacherClassOptions.groups.map((grp) => (
                               <optgroup
                                 key={grp.grade}
-                                label={`--- Khối ${grp.grade} ---`}
+                                label={`--- ${getExamShortLabel(grp.grade)} ---`}
                                 className="bg-slate-900 text-cyan-400 font-bold"
                               >
                                 {grp.classes.map((cls) => (
@@ -2190,7 +2204,7 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                               <React.Fragment key={sub.id}>
                                 <tr className="hover:bg-slate-800/40 transition-colors">
                                   <td className="p-3.5 font-cyber text-amber-400 font-bold">
-                                    Lớp {sub.grade}
+                                    {sub.grade === 11 ? 'Tin học 11' : `Lớp ${sub.grade}`}
                                   </td>
                                   <td className="p-3.5 font-semibold text-slate-100">
                                     <div>{sub.studentName}</div>
@@ -2505,7 +2519,7 @@ export const THCSExamView: React.FC<THCSExamViewProps> = ({
                         <div>
                           <div className="flex items-center gap-2">
                             <span className="px-2 py-0.5 rounded bg-amber-950 text-amber-300 font-cyber text-xs border border-amber-800">
-                              KHỐI {selectedSubmission.grade}
+                              {selectedSubmission.grade === 11 ? 'TIN HỌC 11' : `KHỐI ${selectedSubmission.grade}`}
                             </span>
                             <h3 className="font-cyber font-bold text-base text-slate-100">
                               BÀI THI: {selectedSubmission.studentName}

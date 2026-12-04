@@ -18,8 +18,14 @@ import {
   Sparkles,
   Users,
 } from 'lucide-react';
-import { GradeLevel } from '../types/curriculum';
-import { ALL_GRADE_EXAMS, LiveExamSession } from '../data/examData';
+import { ExamGradeLevel } from '../types/curriculum';
+import {
+  ALL_GRADE_EXAMS,
+  ALL_EXAM_GRADES,
+  LiveExamSession,
+  getExamSubjectLabel,
+  getExamShortLabel,
+} from '../data/examData';
 import { deleteLiveSession, clearLiveSessions } from '../services/firebase';
 import { playCyberBeep } from '../utils/audio';
 
@@ -35,7 +41,7 @@ export const LiveExamMonitorView: React.FC<LiveExamMonitorViewProps> = ({
   isCloudConnected,
 }) => {
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
-  const [filterGrade, setFilterGrade] = useState<'ALL' | GradeLevel>('ALL');
+  const [filterGrade, setFilterGrade] = useState<'ALL' | ExamGradeLevel>('ALL');
   const [filterClass, setFilterClass] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<
     'all' | 'active' | 'alert' | 'submitted'
@@ -88,7 +94,7 @@ export const LiveExamMonitorView: React.FC<LiveExamMonitorViewProps> = ({
       );
       return { isGrouped: false as const, classes: [...std, ...extra] };
     }
-    const groups = ([6, 7, 8, 9] as GradeLevel[]).map((g) => {
+    const groups = ALL_EXAM_GRADES.map((g) => {
       const std = suffixes.map((suf) => `${g}${suf}`);
       const extra = Array.from(
         new Set(
@@ -321,7 +327,7 @@ export const LiveExamMonitorView: React.FC<LiveExamMonitorViewProps> = ({
                 const val =
                   e.target.value === 'ALL'
                     ? 'ALL'
-                    : (parseInt(e.target.value) as GradeLevel);
+                    : (parseInt(e.target.value) as ExamGradeLevel);
                 setFilterGrade(val);
                 if (filterClass !== 'ALL' && val !== 'ALL' && !filterClass.startsWith(`${val}`)) {
                   setFilterClass('ALL');
@@ -334,6 +340,7 @@ export const LiveExamMonitorView: React.FC<LiveExamMonitorViewProps> = ({
               <option value={7} className="bg-slate-900">Khối 7</option>
               <option value={8} className="bg-slate-900">Khối 8</option>
               <option value={9} className="bg-slate-900">Khối 9</option>
+              <option value={11} className="bg-slate-900">Tin học 11</option>
             </select>
           </div>
 
@@ -351,7 +358,7 @@ export const LiveExamMonitorView: React.FC<LiveExamMonitorViewProps> = ({
                 ? classOptions.groups.map((grp) => (
                     <optgroup
                       key={grp.grade}
-                      label={`--- Khối ${grp.grade} ---`}
+                      label={`--- ${getExamShortLabel(grp.grade)} ---`}
                       className="bg-slate-900 text-cyan-400 font-bold"
                     >
                       {grp.classes.map((cls) => (
@@ -519,7 +526,7 @@ export const LiveExamMonitorView: React.FC<LiveExamMonitorViewProps> = ({
                         {s.studentName}
                       </div>
                       <div className="text-[11px] font-mono text-cyan-400 truncate">
-                        @{s.nickname || 'cute student'} · Công nghệ {s.grade}
+                        @{s.nickname || 'cute student'} · {getExamSubjectLabel(s.grade)}
                       </div>
                     </div>
 
